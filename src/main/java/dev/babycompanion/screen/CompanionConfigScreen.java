@@ -17,7 +17,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -181,7 +180,7 @@ public final class CompanionConfigScreen extends Screen {
 			return Component.translatable("color.minecraft." + id);
 		}
 		String key = CompanionVariants.translationKey(type, id);
-		if (I18n.exists(key)) {
+		if (net.minecraft.locale.Language.getInstance().has(key)) {
 			return Component.translatable(key);
 		}
 		String path = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
