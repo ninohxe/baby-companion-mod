@@ -142,14 +142,14 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				context.waitFor(mc -> CompanionManager.entity() != null && typeId(CompanionManager.entity()).equals(sleeper), 40);
 				CompanionManager.setFrozen(true);
 				context.runOnClient(mc -> {
-					CompanionManager.brain().placeAt(x + 0.5, y, z + 1.8);
+					CompanionManager.brain().placeAt(x + 0.5, y, z + 1.5);
 					Mob mob = CompanionManager.entity();
 					mob.setYRot(180.0F);
 					mob.yBodyRot = 180.0F;
 					mob.setYHeadRot(180.0F);
 					CompanionManager.brain().debugRestOnCushion();
 				});
-				context.getInput().lookAt(0.0F, 45.0F);
+				context.getInput().lookAt(0.0F, 28.0F);
 				CompanionManager.setFrozen(false);
 				context.waitTicks(70);
 				boolean sleeping = context.computeOnClient(mc -> CompanionManager.brain().isSleeping());
@@ -176,7 +176,9 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
 				CompanionManager.brain().debugPlayWithBall();
 			});
-			context.waitTicks(60);
+			context.waitTicks(8);
+			context.takeScreenshot("ball_spawned");
+			context.waitTicks(52);
 			context.takeScreenshot("ball_play");
 			String ballState = context.computeOnClient(mc -> WorldProps.ball() == null ? "no ball" : "ball at " + WorldProps.ball().pos);
 			log("ball: " + ballState + ", companion " + describe(context));
@@ -192,6 +194,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			});
 			context.getInput().lookAt(0.0F, 50.0F);
 			context.waitTicks(3);
+			context.takeScreenshot("ball_before_kick");
 			context.getInput().pressKey(options -> options.keyAttack);
 			context.waitTicks(2);
 			double kickSpeed = context.computeOnClient(mc -> WorldProps.ball() == null ? -1.0 : WorldProps.ball().vel.length());

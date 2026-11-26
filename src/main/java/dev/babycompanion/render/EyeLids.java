@@ -111,8 +111,7 @@ public final class EyeLids {
 		int base = median(fur);
 
 		// mirrored pixels that stand out from the fur, in the upper part, not in the middle (nose)
-		boolean[][] eye = new boolean[w][h];
-		int count = 0;
+		boolean[][] candidate = new boolean[w][h];
 		int maxRow = Math.max(1, Math.round(h * 0.8F));
 		for (int y = 0; y < maxRow; y++) {
 			for (int x = 0; x < w / 2; x++) {
@@ -121,15 +120,50 @@ public final class EyeLids {
 					continue;
 				}
 				if (distinct(px[x][y], base) && distinct(px[mx][y], base)) {
-					eye[x][y] = true;
-					eye[mx][y] = true;
-					count += 2;
+					candidate[x][y] = true;
 				}
 			}
 		}
-		// too many pixels: patterned face (like the panda's eye patches) - better not to guess
-		if (count == 0 || count > 12) {
+		// on one side, the group of candidate pixels that stands out most is the eye
+		List<int[]> best = null;
+		double bestScore = 0.0;
+		boolean[][] seen = new boolean[w][h];
+		for (int x = 0; x < w / 2; x++) {
+			for (int y = 0; y < maxRow; y++) {
+				if (!candidate[x][y] || seen[x][y]) {
+					continue;
+				}
+				List<int[]> group = new ArrayList<>();
+				java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+				queue.add(new int[]{x, y});
+				seen[x][y] = true;
+				double score = 0.0;
+				while (!queue.isEmpty()) {
+					int[] p = queue.poll();
+					group.add(p);
+					score += distance(px[p[0]][p[1]], base);
+					int[][] next = {{p[0] + 1, p[1]}, {p[0] - 1, p[1]}, {p[0], p[1] + 1}, {p[0], p[1] - 1}};
+					for (int[] n : next) {
+						if (n[0] >= 0 && n[0] < w / 2 && n[1] >= 0 && n[1] < maxRow && candidate[n[0]][n[1]] && !seen[n[0]][n[1]]) {
+							seen[n[0]][n[1]] = true;
+							queue.add(n);
+						}
+					}
+				}
+				double avg = score / group.size();
+				if (group.size() <= 4 && avg > bestScore) {
+					bestScore = avg;
+					best = group;
+				}
+			}
+		}
+		if (best == null) {
 			return null;
+		}
+		boolean[][] eye = new boolean[w][h];
+		for (int[] p : best) {
+			eye[p[0]][p[1]] = true;
+			eye[w - 1 - p[0]][p[1]] = true;
 		}
 
 		int lid = lidColor(px, eye, w, h, base);
@@ -177,13 +211,14 @@ public final class EyeLids {
 	}
 
 	private static boolean distinct(int a, int b) {
-		if ((a >>> 24) < 128) {
-			return false;
-		}
+		return (a >>> 24) >= 128 && distance(a, b) > 85.0;
+	}
+
+	private static double distance(int a, int b) {
 		int dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF);
 		int dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF);
 		int db = (a & 0xFF) - (b & 0xFF);
-		return Math.sqrt(dr * dr + dg * dg + db * db) > 85.0;
+		return Math.sqrt(dr * dr + dg * dg + db * db);
 	}
 
 	private static int median(List<Integer> colors) {

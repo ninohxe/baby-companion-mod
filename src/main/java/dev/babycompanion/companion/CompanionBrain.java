@@ -790,11 +790,11 @@ public final class CompanionBrain {
 		if (heldStyle == HeldStyle.LIFT) {
 			// lifted up proudly next to you
 			double bob = Mth.sin(t * 0.2F) * 0.04;
-			return eye.add(forward.scale(0.85)).add(right.scale(0.42)).add(0.0, -0.32 + bob, 0.0);
+			return eye.add(forward.scale(1.0)).add(right.scale(0.5)).add(0.0, -0.42 + bob, 0.0);
 		}
 		// cuddled in your arm
 		double breathe = Mth.sin(t * 0.1F) * 0.015;
-		return eye.add(forward.scale(0.75)).add(right.scale(0.38)).add(0.0, -0.62 + breathe, 0.0);
+		return eye.add(forward.scale(0.9)).add(right.scale(0.45)).add(0.0, -0.72 + breathe, 0.0);
 	}
 
 	/** Turned towards your face, so it looks at you. */
