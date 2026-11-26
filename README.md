@@ -1,18 +1,24 @@
 # Baby Companion
 
-Client-side Fabric mod for **Minecraft 26.3**: a little baby animal follows you around. Only you can see it — nothing is sent to the server, so it also works on any multiplayer server.
+Client-side Fabric mod for **Minecraft 26.3**: a little baby animal keeps you company. Only you can see it — nothing is sent to the server, it has no collision with you or anything else but blocks, and it works on any multiplayer server.
 
 ## Features
-- 8 baby animals: kitten, puppy, fox kit, chick, piglet, lamb, bunny, panda cub (textures from resource packs are used automatically)
-- Roams freely around you, uses real block collision and vanilla path finding (no glitching through blocks)
-- Sits on chests, lies on beds (sleeps there at night), prefers carpets over plain ground
-- Follows you when you walk away, sprints when you are far, teleports when you are very far
-- Right-click to pet it (hearts, squish animation, sound). Sneak + right-click works as normal.
-- Name tag and collar colour (cat and wolf use their vanilla collar, all others get a simple coloured collar)
-- Settings screen via ModMenu, stored in `config/baby-companion.json`
+- 8 baby animals (kitten, puppy, fox kit, chick, piglet, lamb, bunny, panda cub), each with all its vanilla looks (cat and wolf variants, fox and rabbit types, sheep colours, pig/chicken climates, panda genes — without the sneezing one). Resource pack textures are used automatically.
+- Roams freely around you with real block collision and vanilla path finding
+- Sits on chests, sleeps on beds, loves carpets and cushions/pillows from furniture mods, and sometimes pops up its own little cushion bed
+- Own resting poses: loaf (legs tucked) and sploot (belly down, legs stretched) with slow breathing
+- Follows you, sprints when you are far, teleports when you are very far
+- Right-click: pet it (hearts, squish). Shift + right-click: pick it up (cuddle in your arms or lift it up high), shift + right-click again to put it down (can be switched off)
+- Collar (cat, wolf) or triangle neck scarf (all others) in 16 colours, picked from a colour wheel
+- 13 hats, scaled to the size of the animal's head
+- Settings screen via ModMenu (drop-down lists, colour wheel, live preview), stored in `config/baby-companion.json`
 
 ## Install
 Download `baby-companion-*.jar` from the **Releases** page and put it into your `mods` folder together with Fabric API. ModMenu is optional (needed to open the settings screen).
+
+## Credits
+- Hat models and textures: from the "Custom Hats" resource pack by ninohxe (used with permission of the author). The large crown, the permits and the scarves of that pack are not included.
+- All animations and the scarf/cushion models are made for this mod. No assets from other mods or resource packs are used.
 
 ## Building
 `./gradlew build` — the jar ends up in `build/libs`. Every push to `main` is built by GitHub Actions and published as the `latest` release. `./gradlew runClientGameTest` starts the game and runs the in-game test (screenshots in `build/run/clientGameTest/screenshots`).

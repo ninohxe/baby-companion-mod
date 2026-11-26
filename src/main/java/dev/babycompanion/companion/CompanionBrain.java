@@ -738,7 +738,8 @@ public final class CompanionBrain {
 		mob.setXRot(heldStyle == HeldStyle.LIFT ? -20.0F : 10.0F);
 		Level level = mob.level();
 		if (heldStyle == HeldStyle.CUDDLE && heldTicks % 30 == 0) {
-			level.addParticle(ParticleTypes.HEART, pos.x, pos.y + mob.getBbHeight() + 0.1, pos.z, 0.0, 0.05, 0.0);
+			Vec3 away = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(0.25);
+			level.addParticle(ParticleTypes.HEART, pos.x + away.x, pos.y + mob.getBbHeight() + 0.1, pos.z + away.z, 0.0, 0.05, 0.0);
 			if (config.sounds && heldTicks % 90 == 0) {
 				CompanionSounds.play(mob, type.petSound(), 0.4F);
 			}
@@ -759,11 +760,13 @@ public final class CompanionBrain {
 		Vec3 eye = player.getEyePosition(partialTick);
 		float t = heldTicks + partialTick;
 		if (heldStyle == HeldStyle.LIFT) {
+			// held up high in front of you, bobbing happily
 			double bob = Mth.sin(t * 0.22F) * 0.08;
-			return eye.add(forward.scale(0.7)).add(0.0, -0.05 + bob, 0.0);
+			return eye.add(forward.scale(1.0)).add(0.0, 0.1 + bob, 0.0);
 		}
+		// in your arms, at the bottom of the screen
 		double sway = Mth.sin(t * 0.12F) * 0.03;
-		return eye.add(forward.scale(0.65)).add(0.0, -0.5 + sway, 0.0);
+		return eye.add(forward.scale(0.9)).add(0.0, -0.7 + sway, 0.0);
 	}
 
 	public float heldYaw(Player player, float partialTick) {

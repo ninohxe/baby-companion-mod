@@ -3,7 +3,7 @@
 	"id": "baby-companion",
 	"version": "${version}",
 	"name": "Baby Companion",
-	"description": "A small client-side baby animal companion that wanders around, follows you, sits on chests, sleeps on beds and loves to be petted. Only you can see it.",
+	"description": "A small client-side baby animal companion: roams around, follows you, sits on chests, sleeps on beds or its own cushion, wears hats and scarves and loves to be petted and carried. Only you can see it.",
 	"authors": ["ninohxe"],
 	"license": "MIT",
 	"icon": "assets/baby-companion/icon.png",
