@@ -2,7 +2,6 @@ package dev.babycompanion.companion;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -41,7 +40,6 @@ public final class PetHandler {
 		}
 		if (cooldown <= 0) {
 			cooldown = 6;
-			player.swing(InteractionHand.MAIN_HAND);
 			brain.onPetted(player);
 		}
 		return true;
