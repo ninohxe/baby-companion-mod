@@ -115,10 +115,20 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				});
 				context.waitTicks(8);
 				context.takeScreenshot("animal_" + type.id() + "_front");
+				String hatBefore = hats[i];
+				context.runOnClient(mc -> {
+					CompanionConfig.get().hat = "none";
+					CompanionManager.markDirty();
+				});
 				CompanionBrain.debugEyesClosed = true;
 				context.waitTicks(2);
+				context.runOnClient(mc -> log("eyes " + type.id() + ": " + dev.babycompanion.render.EyeLids.debugDescribe()));
 				context.takeScreenshot("animal_" + type.id() + "_eyes_closed");
 				CompanionBrain.debugEyesClosed = false;
+				context.runOnClient(mc -> {
+					CompanionConfig.get().hat = hatBefore;
+					CompanionManager.markDirty();
+				});
 				context.runOnClient(mc -> {
 					Mob mob = CompanionManager.entity();
 					mob.setYRot(135.0F);

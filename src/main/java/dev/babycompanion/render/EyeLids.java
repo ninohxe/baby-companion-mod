@@ -36,6 +36,13 @@ public final class EyeLids {
 	private EyeLids() {
 	}
 
+	private static String lastDescription = "";
+
+	/** Only for the in-game tests. */
+	public static String debugDescribe() {
+		return lastDescription;
+	}
+
 	public static void clearCache() {
 		CACHE.clear();
 	}
@@ -163,13 +170,17 @@ public final class EyeLids {
 			}
 		}
 		if (best == null) {
+			lastDescription = "face " + w + "x" + h + " at " + u0 + "," + v0 + ": no eyes found, base " + Integer.toHexString(base);
 			return null;
 		}
 		boolean[][] eye = new boolean[w][h];
+		StringBuilder found = new StringBuilder();
 		for (int[] p : best) {
 			eye[p[0]][p[1]] = true;
 			eye[w - 1 - p[0]][p[1]] = true;
+			found.append(" (").append(p[0]).append(',').append(p[1]).append(')');
 		}
+		lastDescription = "face " + w + "x" + h + " at " + u0 + "," + v0 + " eyes" + found;
 
 		int lid = lidColor(px, eye, w, h, base);
 		int lash = darker(lid, 0.45F);
