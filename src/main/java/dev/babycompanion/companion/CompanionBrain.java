@@ -766,7 +766,7 @@ public final class CompanionBrain {
 		}
 		// in your arms, at the bottom of the screen
 		double sway = Mth.sin(t * 0.12F) * 0.03;
-		return eye.add(forward.scale(0.9)).add(0.0, -0.7 + sway, 0.0);
+		return eye.add(forward.scale(1.0)).add(0.0, -0.58 + sway, 0.0);
 	}
 
 	public float heldYaw(Player player, float partialTick) {
