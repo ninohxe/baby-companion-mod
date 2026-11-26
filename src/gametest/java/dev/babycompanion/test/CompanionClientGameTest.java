@@ -115,6 +115,10 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				});
 				context.waitTicks(8);
 				context.takeScreenshot("animal_" + type.id() + "_front");
+				CompanionBrain.debugEyesClosed = true;
+				context.waitTicks(2);
+				context.takeScreenshot("animal_" + type.id() + "_eyes_closed");
+				CompanionBrain.debugEyesClosed = false;
 				context.runOnClient(mc -> {
 					Mob mob = CompanionManager.entity();
 					mob.setYRot(135.0F);

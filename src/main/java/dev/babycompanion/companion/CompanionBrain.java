@@ -134,8 +134,11 @@ public final class CompanionBrain {
 	}
 
 	/** Sleeping: lying on a bed or cushion for a moment. The eyes are drawn closed then. */
+	/** Only for the in-game tests: show closed eyes while standing, to check them from the front. */
+	public static boolean debugEyesClosed;
+
 	public boolean isSleeping() {
-		return mode == Mode.RESTING && pose == CompanionPoses.Kind.LIE && poseTicks > 50 && spot != null
+		return debugEyesClosed || mode == Mode.RESTING && pose == CompanionPoses.Kind.LIE && poseTicks > 50 && spot != null
 				&& (spot.kind() == Spot.Kind.BED || spot.kind() == Spot.Kind.CUSHION);
 	}
 
