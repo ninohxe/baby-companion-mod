@@ -5,9 +5,11 @@
 	"client": [
 		"ClientLevelMixin",
 		"EntityRendererMixin",
+		"CatAccessor",
 		"FoxAccessor",
 		"LivingEntityRendererMixin",
-		"MinecraftMixin"
+		"MinecraftMixin",
+		"WolfAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

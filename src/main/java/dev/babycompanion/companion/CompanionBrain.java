@@ -577,8 +577,7 @@ public final class CompanionBrain {
 	}
 
 	private static boolean isNight(Level level) {
-		long time = level.getDayTime() % 24000L;
-		return time > 12800L && time < 23200L;
+		return level.isDarkOutside();
 	}
 
 	@SuppressWarnings("unused")

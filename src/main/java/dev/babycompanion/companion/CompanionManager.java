@@ -2,6 +2,8 @@ package dev.babycompanion.companion;
 
 import dev.babycompanion.BabyCompanionClient;
 import dev.babycompanion.config.CompanionConfig;
+import dev.babycompanion.mixin.CatAccessor;
+import dev.babycompanion.mixin.WolfAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -68,6 +71,9 @@ public final class CompanionManager {
 			return;
 		}
 
+		if (minecraft.isPaused()) {
+			return;
+		}
 		if (brain == null || level != currentLevel || type != config.type() || brain.mob().isRemoved()) {
 			spawn(currentLevel, player, config);
 			if (brain == null) {
@@ -80,9 +86,8 @@ public final class CompanionManager {
 		}
 
 		Mob mob = brain.mob();
-		mob.setOldPosAndRot();
+		mob.commonTick(); // old position/rotation for interpolation + tickCount, like ClientLevel does
 		float oldHeadRot = mob.getYHeadRot();
-		mob.tickCount++;
 		brain.tick(player, config);
 		try {
 			// Vanilla tick for animations (tail, sitting/lying transitions, ...). On the client this does not move
@@ -97,17 +102,13 @@ public final class CompanionManager {
 	private static void spawn(ClientLevel currentLevel, LocalPlayer player, CompanionConfig config) {
 		clear();
 		CompanionType wanted = config.type();
-		EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(wanted.id()));
-		Entity created = entityType == null ? null : entityType.create(currentLevel, EntitySpawnReason.LOAD);
-		if (!(created instanceof Mob mob)) {
-			BabyCompanionClient.LOGGER.warn("Could not create companion of type {}", wanted.id());
+		Mob mob = createBaby(currentLevel, wanted);
+		if (mob == null) {
 			return;
 		}
 		mob.setId(ENTITY_ID);
-		if (mob instanceof AgeableMob ageable) {
-			ageable.setBaby(true);
-		}
 		mob.setSilent(true);
+		mob.setNoAi(true); // vanilla must never move it, our brain does
 		AttributeInstance followRange = mob.getAttribute(Attributes.FOLLOW_RANGE);
 		if (followRange != null) {
 			followRange.setBaseValue(48.0);
@@ -127,7 +128,45 @@ public final class CompanionManager {
 		dirty = true;
 	}
 
-	private static void applyAppearance(Mob mob, CompanionConfig config) {
+	/** Creates a client-only baby of the given type (also used for the preview in the config screen). */
+	public static @Nullable Mob createBaby(Level level, CompanionType companionType) {
+		EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(companionType.id()));
+		Entity created;
+		try {
+			created = entityType == null ? null : entityType.create(level, EntitySpawnReason.LOAD);
+		} catch (RuntimeException e) {
+			BabyCompanionClient.LOGGER.warn("Could not create companion of type {}", companionType.id(), e);
+			return null;
+		}
+		if (!(created instanceof Mob mob)) {
+			BabyCompanionClient.LOGGER.warn("Could not create companion of type {}", companionType.id());
+			return null;
+		}
+		if (mob instanceof AgeableMob ageable) {
+			ageable.setBaby(true);
+		}
+		return mob;
+	}
+
+	// --- preview used by the config screen -------------------------------------------------------------------
+
+	private static @Nullable Mob previewEntity;
+	private static @Nullable CompanionConfig previewConfig;
+
+	public static void setPreview(@Nullable Mob entity, @Nullable CompanionConfig config) {
+		previewEntity = entity;
+		previewConfig = config;
+	}
+
+	public static @Nullable Mob previewEntity() {
+		return previewEntity;
+	}
+
+	public static @Nullable CompanionConfig previewConfig() {
+		return previewConfig;
+	}
+
+	public static void applyAppearance(Mob mob, CompanionConfig config) {
 		String name = config.name == null ? "" : config.name.trim();
 		if (name.isEmpty()) {
 			mob.setCustomName(null);
@@ -141,12 +180,12 @@ public final class CompanionManager {
 		if (mob instanceof Wolf wolf) {
 			wolf.setTame(collar != null, false);
 			if (collar != null) {
-				wolf.setCollarColor(collar);
+				((WolfAccessor) wolf).babycompanion$setCollarColor(collar);
 			}
 		} else if (mob instanceof Cat cat) {
 			cat.setTame(collar != null, false);
 			if (collar != null) {
-				cat.setCollarColor(collar);
+				((CatAccessor) cat).babycompanion$setCollarColor(collar);
 			}
 		}
 	}

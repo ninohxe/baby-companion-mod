@@ -22,5 +22,6 @@
 	"baby-companion.mob.pig": "Piglet",
 	"baby-companion.mob.sheep": "Lamb",
 	"baby-companion.mob.rabbit": "Bunny",
-	"baby-companion.mob.panda": "Panda cub"
+	"baby-companion.mob.panda": "Panda cub",
+	"baby-companion.config.preview_unavailable": "Preview only in a world"
 }
