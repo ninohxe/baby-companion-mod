@@ -1,0 +1,33 @@
+# Dev helper: prints signatures / decompiled sources of Minecraft classes listed in inspect/classes.txt
+name: inspect
+on:
+  push:
+    branches: [inspect]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: chmod +x ./gradlew
+      - name: prepare minecraft
+        run: ./gradlew genSources --stacktrace > /dev/null 2>&1 || ./gradlew genSources --stacktrace
+      - name: dump
+        run: python3 inspect/dump.py && wc -l dump.txt
+      - name: publish dump
+        run: |
+          git config user.name "dump-bot"; git config user.email "dump-bot@users.noreply.github.com"
+          git checkout --orphan inspect-out
+          git rm -rq --cached . 
+          git add -f dump.txt
+          git commit -qm "dump"
+          git push -f origin inspect-out

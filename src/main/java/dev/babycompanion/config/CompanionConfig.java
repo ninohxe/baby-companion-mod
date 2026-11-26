@@ -1,0 +1,114 @@
+package dev.babycompanion.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import dev.babycompanion.BabyCompanionClient;
+import dev.babycompanion.companion.CompanionType;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Plain JSON config stored in config/baby-companion.json.
+ * Field names are the JSON keys, so keep them stable.
+ */
+public final class CompanionConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("baby-companion.json");
+
+	private static CompanionConfig instance;
+
+	// --- persisted values -------------------------------------------------
+	public boolean enabled = true;
+	/** One of {@link CompanionType} ids, e.g. "cat". */
+	public String mob = CompanionType.CAT.id();
+	public String name = "";
+	public boolean showName = true;
+	/** Dye colour name (e.g. "red") or "none" for no collar. */
+	public String collarColor = "red";
+	/** From this distance on the companion sprints after you. */
+	public int sprintDistance = 7;
+	/** How far from you it may wander around, sit down or lie down. */
+	public int wanderRadius = 10;
+	/** If you are further away than this, it teleports to you. */
+	public int teleportDistance = 28;
+	public boolean sounds = true;
+
+	// ----------------------------------------------------------------------
+
+	public static CompanionConfig get() {
+		if (instance == null) {
+			load();
+		}
+		return instance;
+	}
+
+	public static void load() {
+		CompanionConfig loaded = null;
+		if (Files.exists(FILE)) {
+			try (Reader reader = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
+				loaded = GSON.fromJson(reader, CompanionConfig.class);
+			} catch (Exception e) {
+				BabyCompanionClient.LOGGER.warn("Could not read {}, using defaults", FILE, e);
+			}
+		}
+		instance = loaded != null ? loaded : new CompanionConfig();
+		instance.sanitize();
+		if (loaded == null) {
+			save();
+		}
+	}
+
+	public static void save() {
+		CompanionConfig config = get();
+		config.sanitize();
+		try {
+			Files.createDirectories(FILE.getParent());
+			try (Writer writer = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
+				GSON.toJson(config, writer);
+			}
+		} catch (IOException e) {
+			BabyCompanionClient.LOGGER.warn("Could not save {}", FILE, e);
+		}
+	}
+
+	public CompanionConfig copy() {
+		return GSON.fromJson(GSON.toJson(this), CompanionConfig.class);
+	}
+
+	public void applyFrom(CompanionConfig other) {
+		this.enabled = other.enabled;
+		this.mob = other.mob;
+		this.name = other.name;
+		this.showName = other.showName;
+		this.collarColor = other.collarColor;
+		this.sprintDistance = other.sprintDistance;
+		this.wanderRadius = other.wanderRadius;
+		this.teleportDistance = other.teleportDistance;
+		this.sounds = other.sounds;
+		sanitize();
+	}
+
+	public CompanionType type() {
+		return CompanionType.byId(mob);
+	}
+
+	private void sanitize() {
+		if (name == null) name = "";
+		if (name.length() > 32) name = name.substring(0, 32);
+		mob = CompanionType.byId(mob).id();
+		if (collarColor == null) collarColor = "none";
+		sprintDistance = clamp(sprintDistance, 3, 24);
+		wanderRadius = clamp(wanderRadius, 3, 32);
+		teleportDistance = clamp(teleportDistance, Math.max(16, sprintDistance + 4), 96);
+	}
+
+	private static int clamp(int v, int min, int max) {
+		return Math.max(min, Math.min(max, v));
+	}
+}

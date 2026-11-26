@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "dev.babycompanion.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientLevelMixin",
+		"EntityRendererMixin",
+		"FoxAccessor",
+		"LivingEntityRendererMixin",
+		"MinecraftMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
