@@ -64,8 +64,8 @@ public final class PropRenderer {
 				Vec3 pos = ball.renderPos(partialTick);
 				poseStack.pushPose();
 				poseStack.translate(pos.x - camera.x, pos.y + WorldProps.Ball.RADIUS - camera.y, pos.z - camera.z);
-				poseStack.mulPose(Axis.XP.rotation(Mth.lerp(partialTick, ball.rollXO, ball.rollX)));
-				poseStack.mulPose(Axis.ZP.rotation(Mth.lerp(partialTick, ball.rollZO, ball.rollZ)));
+				poseStack.rotateDegrees(Axis.XP, Mth.lerp(partialTick, ball.rollXO, ball.rollX) * Mth.RAD_TO_DEG);
+				poseStack.rotateDegrees(Axis.ZP, Mth.lerp(partialTick, ball.rollZO, ball.rollZ) * Mth.RAD_TO_DEG);
 				poseStack.scale(grow, grow, grow);
 				int light = light(level, WorldProps.lightPos(pos));
 				collector.submitModelPart(ballBody, poseStack, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null, ball.color);
