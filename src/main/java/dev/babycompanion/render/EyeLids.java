@@ -150,8 +150,13 @@ public final class EyeLids {
 						}
 					}
 				}
-				double avg = score / group.size();
-				if (group.size() <= 4 && avg > bestScore) {
+				// eyes sit above the snout / nose: prefer groups higher up on the face
+				int top = h;
+				for (int[] p : group) {
+					top = Math.min(top, p[1]);
+				}
+				double avg = score / group.size() * (1.35 - (double) top / h);
+				if (group.size() <= 6 && avg > bestScore) {
 					bestScore = avg;
 					best = group;
 				}
@@ -211,7 +216,7 @@ public final class EyeLids {
 	}
 
 	private static boolean distinct(int a, int b) {
-		return (a >>> 24) >= 128 && distance(a, b) > 85.0;
+		return (a >>> 24) >= 128 && distance(a, b) > 70.0;
 	}
 
 	private static double distance(int a, int b) {
