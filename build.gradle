@@ -51,3 +51,14 @@ jar {
 		rename { "${it}_$projectName" }
 	}
 }
+
+// In-game tests: start the real client in CI, create a world, take screenshots.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "baby-companion-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true // accepts the Minecraft EULA for the test run
+	}
+}

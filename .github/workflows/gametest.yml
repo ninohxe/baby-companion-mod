@@ -1,0 +1,37 @@
+name: client-gametest
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  client_game_test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: chmod +x ./gradlew
+      - name: install virtual display + software rendering
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - name: run client game test
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace -Dfabric.client.gametest.disableNetworkSynchronizer=true
+      - name: publish results
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p /tmp/out
+          find . -path ./.gradle -prune -o \( -name "*.png" -path "*screenshot*" \) -print -exec cp {} /tmp/out/ \; || true
+          find . -name "companion-test-log.txt" -exec cp {} /tmp/out/ \; || true
+          find . -name "latest.log" -path "*logs*" -exec cp {} /tmp/out/ \; || true
+          ls -la /tmp/out
+          cd /tmp/out
+          git init -q -b gametest-out
+          git config user.name "test-bot"; git config user.email "test-bot@users.noreply.github.com"
+          git add -A && git commit -qm "gametest results ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gametest-out

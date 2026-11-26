@@ -74,6 +74,15 @@ public final class CompanionBrain {
 		return mob;
 	}
 
+	/** Short description of what the companion is doing, for debugging and tests. */
+	public String debugState() {
+		return mode + "/" + pose + (spot != null ? "@" + spot.kind() : "");
+	}
+
+	public boolean isBeingPetted() {
+		return petTicks > 0;
+	}
+
 	// ------------------------------------------------------------------------------------------------------------
 	// main tick
 	// ------------------------------------------------------------------------------------------------------------

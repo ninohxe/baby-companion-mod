@@ -35,6 +35,7 @@ public final class CompanionManager {
 	private static @Nullable ClientLevel level;
 	private static @Nullable CompanionType type;
 	private static boolean dirty = true;
+	private static boolean frozen;
 
 	private CompanionManager() {
 	}
@@ -49,6 +50,11 @@ public final class CompanionManager {
 
 	public static boolean isCompanion(Entity entity) {
 		return brain != null && entity == brain.mob();
+	}
+
+	/** Stops the brain (used by the in-game tests to take screenshots). */
+	public static void setFrozen(boolean value) {
+		frozen = value;
 	}
 
 	/** Re-apply name / collar / animal after the config changed. */
@@ -88,7 +94,9 @@ public final class CompanionManager {
 		Mob mob = brain.mob();
 		mob.commonTick(); // old position/rotation for interpolation + tickCount, like ClientLevel does
 		float oldHeadRot = mob.getYHeadRot();
-		brain.tick(player, config);
+		if (!frozen) {
+			brain.tick(player, config);
+		}
 		try {
 			// Vanilla tick for animations (tail, sitting/lying transitions, ...). On the client this does not move
 			// the entity, our own movement above already did that.

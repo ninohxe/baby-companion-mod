@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "baby-companion-test",
+	"version": "1.0.0",
+	"name": "Baby Companion in-game tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.babycompanion.test.CompanionClientGameTest"]
+	},
+	"depends": {
+		"baby-companion": "*"
+	}
+}

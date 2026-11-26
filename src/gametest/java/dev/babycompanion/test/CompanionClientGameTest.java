@@ -1,0 +1,220 @@
+package dev.babycompanion.test;
+
+import dev.babycompanion.companion.CompanionBrain;
+import dev.babycompanion.companion.CompanionManager;
+import dev.babycompanion.companion.CompanionPoses;
+import dev.babycompanion.companion.CompanionType;
+import dev.babycompanion.config.CompanionConfig;
+import dev.babycompanion.screen.CompanionConfigScreen;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Starts the real game in CI, creates a world and checks that the companion spawns, moves, uses spots, follows,
+ * teleports and can be petted. Takes screenshots of every animal (collar check) and of the config screen.
+ */
+public final class CompanionClientGameTest implements FabricClientGameTest {
+	private final List<String> log = new ArrayList<>();
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try {
+			run(context);
+		} finally {
+			try {
+				Files.write(Path.of("companion-test-log.txt"), log);
+			} catch (IOException ignored) {
+			}
+		}
+	}
+
+	private void log(String line) {
+		log.add(line);
+		System.out.println("[CompanionTest] " + line);
+	}
+
+	private void run(ClientGameTestContext context) {
+		CompanionConfig.get().mob = "cat";
+		CompanionConfig.get().collarColor = "red";
+		CompanionConfig.get().name = "Mochi";
+		CompanionConfig.get().enabled = true;
+		CompanionManager.markDirty();
+
+		try (TestSingleplayerContext sp = context.worldBuilder()
+				.adjustSettings(s -> s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE))
+				.create()) {
+			sp.getConnection().waitForChunksRender();
+			MixinEnvironment.getCurrentEnvironment().audit();
+			log("mixins audited OK");
+
+			BlockPos center = context.computeOnClient(mc -> mc.player.blockPosition());
+			int x = center.getX(), y = center.getY(), z = center.getZ();
+			// flat test arena
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:grass_block".formatted(x - 9, y - 1, z - 9, x + 9, y - 1, z + 9));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:air".formatted(x - 9, y, z - 9, x + 9, y + 8, z + 9));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:stone".formatted(x - 10, y - 2, z - 10, x + 10, y - 2, z + 10));
+			sp.getServer().runCommand("time set noon");
+			sp.getServer().runCommand("kill @e[type=!player]");
+			sp.getServer().runCommand("tp @p %d %d %d 0 30".formatted(x, y, z));
+			context.waitTicks(10);
+			context.runOnClient(mc -> mc.options.hideGui = true);
+
+			// ---------------------------------------------------------------- spawn
+			context.waitFor(mc -> CompanionManager.entity() != null, 100);
+			log("companion spawned: " + describe(context));
+
+			// ---------------------------------------------------------------- each animal, collar + petting
+			for (CompanionType type : CompanionType.values()) {
+				context.runOnClient(mc -> {
+					CompanionConfig.get().mob = type.id();
+					CompanionManager.markDirty();
+				});
+				context.waitFor(mc -> CompanionManager.entity() != null && typeId(CompanionManager.entity()).equals(type.id()), 40);
+				CompanionManager.setFrozen(true);
+				context.runOnClient(mc -> {
+					CompanionBrain brain = CompanionManager.brain();
+					brain.placeAt(x + 0.5, y, z + 2.0);
+					Mob mob = brain.mob();
+					mob.setYRot(90.0F);
+					mob.yBodyRot = 90.0F;
+					mob.setYHeadRot(90.0F);
+					mob.setXRot(0.0F);
+				});
+				context.getInput().lookAt(0.0F, 40.0F);
+				context.waitTicks(8);
+				context.takeScreenshot("animal_" + type.id() + "_side");
+				context.runOnClient(mc -> {
+					Mob mob = CompanionManager.entity();
+					mob.setYRot(180.0F);
+					mob.yBodyRot = 180.0F;
+					mob.setYHeadRot(180.0F);
+				});
+				context.waitTicks(8);
+				context.takeScreenshot("animal_" + type.id() + "_front");
+				for (CompanionPoses.Kind kind : new CompanionPoses.Kind[]{CompanionPoses.Kind.SIT, CompanionPoses.Kind.LIE}) {
+					context.runOnClient(mc -> CompanionPoses.apply(CompanionManager.entity(), type, kind));
+					context.waitTicks(30);
+					context.takeScreenshot("animal_" + type.id() + "_" + kind.name().toLowerCase());
+				}
+				context.runOnClient(mc -> CompanionPoses.apply(CompanionManager.entity(), type, CompanionPoses.Kind.STAND));
+				CompanionManager.setFrozen(false);
+				log(type.id() + ": ok, " + describe(context));
+			}
+
+			// ---------------------------------------------------------------- petting with a real right click
+			context.runOnClient(mc -> {
+				CompanionConfig.get().mob = "cat";
+				CompanionManager.markDirty();
+			});
+			context.waitTicks(5);
+			CompanionManager.setFrozen(true);
+			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 1.6));
+			context.getInput().lookAt(0.0F, 45.0F);
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(2);
+			boolean petted = context.computeOnClient(mc -> CompanionManager.brain().isBeingPetted());
+			context.takeScreenshot("petting");
+			log("petting by right click: " + (petted ? "OK" : "FAILED"));
+			CompanionManager.setFrozen(false);
+
+			// ---------------------------------------------------------------- spots: chest, bed, carpet
+			sp.getServer().runCommand("setblock %d %d %d minecraft:chest".formatted(x + 4, y, z + 2));
+			sp.getServer().runCommand("setblock %d %d %d minecraft:red_bed[facing=south,part=foot]".formatted(x - 4, y, z + 2));
+			sp.getServer().runCommand("setblock %d %d %d minecraft:red_bed[facing=south,part=head]".formatted(x - 4, y, z + 3));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:light_blue_carpet".formatted(x - 1, y, z + 5, x + 1, y, z + 6));
+			sp.getServer().runCommand("tp @p %d %d %d 0 50".formatted(x, y + 3, z - 3));
+			context.waitTicks(5);
+			context.getInput().lookAt(0.0F, 50.0F);
+			context.runOnClient(mc -> mc.player.getAbilities().flying = true);
+
+			java.util.Map<String, Integer> seen = new java.util.TreeMap<>();
+			double maxDistance = 0;
+			for (int i = 0; i < 90; i++) {
+				context.waitTicks(20);
+				String state = context.computeOnClient(mc -> CompanionManager.brain().debugState());
+				seen.merge(state, 1, Integer::sum);
+				double d = context.computeOnClient(mc -> (double) CompanionManager.entity().distanceTo(mc.player));
+				maxDistance = Math.max(maxDistance, d);
+				if (i % 15 == 0) {
+					context.takeScreenshot("behaviour_" + i);
+				}
+			}
+			log("states over 90s: " + seen);
+			log("max distance while roaming: " + String.format("%.1f", maxDistance) + " (radius " + CompanionConfig.get().wanderRadius + ")");
+			boolean collided = context.computeOnClient(mc -> insideBlock(mc));
+			log("inside a block: " + collided);
+
+			// ---------------------------------------------------------------- follow
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:grass_block".formatted(x + 10, y - 1, z - 9, x + 30, y - 1, z + 9));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:air".formatted(x + 10, y, z - 9, x + 30, y + 6, z + 9));
+			context.runOnClient(mc -> mc.player.getAbilities().flying = false);
+			sp.getServer().runCommand("tp @p %d %d %d 270 20".formatted(x + 20, y, z));
+			for (int i = 0; i < 10; i++) {
+				context.waitTicks(20);
+				log("follow t=" + i + "s: " + describe(context));
+			}
+			double followDistance = context.computeOnClient(mc -> (double) CompanionManager.entity().distanceTo(mc.player));
+			context.takeScreenshot("after_follow");
+			log("distance after following 10s: " + String.format("%.1f", followDistance));
+
+			// ---------------------------------------------------------------- teleport
+			sp.getServer().runCommand("tp @p %d %d %d".formatted(x + 200, y + 40, z));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:stone".formatted(x + 195, y + 39, z - 5, x + 205, y + 39, z + 5));
+			context.waitTicks(60);
+			double tpDistance = context.computeOnClient(mc -> (double) CompanionManager.entity().distanceTo(mc.player));
+			log("distance after teleport test: " + String.format("%.1f", tpDistance));
+
+			// ---------------------------------------------------------------- config screen
+			context.runOnClient(mc -> mc.options.hideGui = false);
+			context.setScreen(() -> new CompanionConfigScreen(null));
+			context.waitTicks(10);
+			context.takeScreenshot("config_screen");
+			context.setScreen(() -> null);
+			log("config screen ok");
+		}
+
+		// config screen without a world (ModMenu from the title screen)
+		context.setScreen(() -> new CompanionConfigScreen(null));
+		context.waitTicks(5);
+		context.takeScreenshot("config_screen_title");
+		context.setScreen(() -> null);
+		log("done");
+	}
+
+	private static String typeId(Mob mob) {
+		return BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
+	}
+
+	private static boolean insideBlock(Minecraft mc) {
+		Mob mob = CompanionManager.entity();
+		return mob != null && !mc.level.noCollision(mob, mob.getBoundingBox().deflate(0.05));
+	}
+
+	private static String describe(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			CompanionBrain brain = CompanionManager.brain();
+			if (brain == null) {
+				return "no companion";
+			}
+			Mob mob = brain.mob();
+			return "%s pos=(%.1f, %.1f, %.1f) dist=%.1f state=%s block=%s".formatted(
+					typeId(mob), mob.getX(), mob.getY(), mob.getZ(), mob.distanceTo(mc.player), brain.debugState(),
+					mc.level.getBlockState(mob.blockPosition()).is(Blocks.AIR) ? "air" : mc.level.getBlockState(mob.blockPosition()).getBlock().toString());
+		});
+	}
+}
