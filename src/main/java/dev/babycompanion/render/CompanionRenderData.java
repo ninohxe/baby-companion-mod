@@ -2,29 +2,55 @@ package dev.babycompanion.render;
 
 import dev.babycompanion.companion.CompanionBrain;
 import dev.babycompanion.companion.CompanionManager;
+import dev.babycompanion.companion.CompanionType;
+import dev.babycompanion.companion.Hats;
 import dev.babycompanion.config.CompanionConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Extra data attached to the companion's render state while it is extracted, read again when drawing.
  *
+ * @param type        the animal
  * @param squash      0..1 strength of the petting squash animation
- * @param collarColor ARGB colour of the custom collar, or 0 for none
+ * @param bandanaColor ARGB colour of the neck scarf, or 0 for none
+ * @param cushionColor ARGB colour of the own cushion bed
+ * @param poseStyle   our own pose (loaf / sploot) or null
+ * @param poseAmount  0..1 blend into that pose
+ * @param cushion     0..1 size of the own cushion bed
+ * @param hat         the hat item to draw, or null
+ * @param faceAccessory hat sits on the face (glasses) instead of on top of the head
+ * @param heldPosition smooth position while carried, or null
  */
-public record CompanionRenderData(float squash, int collarColor) {
+public record CompanionRenderData(
+		CompanionType type,
+		float squash,
+		int bandanaColor,
+		int cushionColor,
+		CompanionType.@Nullable Pose poseStyle,
+		float poseAmount,
+		float cushion,
+		@Nullable ItemStackRenderState hat,
+		boolean faceAccessory,
+		@Nullable Vec3 heldPosition
+) {
 	public static final RenderStateDataKey<CompanionRenderData> KEY = RenderStateDataKey.create(() -> "baby-companion data");
+
+	private static final int DEFAULT_CUSHION = 0xFFC9A27E;
 
 	/** Returns data for the companion (or the preview in the config screen), null for every other entity. */
 	public static @Nullable CompanionRenderData create(Entity entity, float partialTick) {
 		CompanionConfig config;
-		float squash = 0.0F;
 		CompanionBrain brain = CompanionManager.brain();
-		if (brain != null && entity == brain.mob()) {
+		boolean live = brain != null && entity == brain.mob();
+		if (live) {
 			config = CompanionConfig.get();
-			squash = brain.petSquash(partialTick);
 		} else if (entity == CompanionManager.previewEntity()) {
 			config = CompanionManager.previewConfig();
 		} else {
@@ -33,13 +59,29 @@ public record CompanionRenderData(float squash, int collarColor) {
 		if (config == null) {
 			return null;
 		}
-		int collar = 0;
-		if (!config.type().hasNativeCollar()) {
-			DyeColor color = CompanionManager.collarColor(config);
-			if (color != null) {
-				collar = 0xFF000000 | color.getTextureDiffuseColor();
+		CompanionType type = config.type();
+		DyeColor dye = CompanionManager.collarColor(config);
+		int bandana = dye != null && !type.hasNativeCollar() ? 0xFF000000 | dye.getTextureDiffuseColor() : 0;
+		int cushionColor = dye != null ? 0xFF000000 | dye.getTextureDiffuseColor() : DEFAULT_CUSHION;
+
+		ItemStackRenderState hat = null;
+		if (!Hats.NONE.equals(config.hat)) {
+			hat = new ItemStackRenderState();
+			Minecraft minecraft = Minecraft.getInstance();
+			minecraft.getItemModelResolver().updateForTopItem(hat, Hats.stack(config.hat), ItemDisplayContext.HEAD, entity.level(), null, 0);
+			if (hat.isEmpty()) {
+				hat = null;
 			}
 		}
-		return new CompanionRenderData(squash, collar);
+
+		if (!live) {
+			return new CompanionRenderData(type, 0.0F, bandana, cushionColor, null, 0.0F, 0.0F, hat, Hats.isFaceAccessory(config.hat), null);
+		}
+		Vec3 held = null;
+		if (brain.isHeld() && Minecraft.getInstance().player != null) {
+			held = brain.heldPosition(Minecraft.getInstance().player, partialTick);
+		}
+		return new CompanionRenderData(type, brain.petSquash(partialTick), bandana, cushionColor, brain.poseStyle(),
+				brain.poseAmount(partialTick), brain.cushion(partialTick), hat, Hats.isFaceAccessory(config.hat), held);
 	}
 }

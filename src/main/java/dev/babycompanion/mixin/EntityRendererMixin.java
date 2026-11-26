@@ -16,6 +16,12 @@ public abstract class EntityRendererMixin {
 		CompanionRenderData data = CompanionRenderData.create(entity, partialTick);
 		if (data != null) {
 			state.setData(CompanionRenderData.KEY, data);
+			if (data.heldPosition() != null) {
+				// follow the camera every frame while carried, not only every tick
+				state.x = data.heldPosition().x;
+				state.y = data.heldPosition().y;
+				state.z = data.heldPosition().z;
+			}
 		}
 	}
 }

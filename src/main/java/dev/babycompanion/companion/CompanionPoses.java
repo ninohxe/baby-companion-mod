@@ -8,7 +8,8 @@ import net.minecraft.world.entity.animal.fox.Fox;
 import net.minecraft.world.entity.animal.panda.Panda;
 
 /**
- * Maps "sit" / "lie" to whatever the vanilla model of the chosen animal can show.
+ * Maps "sit" / "lie" to vanilla poses where the animal has one. Our own poses (loaf / sploot) are applied at render
+ * time, see {@code dev.babycompanion.render.CompanionModelPoses}.
  */
 public final class CompanionPoses {
 	public enum Kind {
@@ -18,13 +19,18 @@ public final class CompanionPoses {
 	private CompanionPoses() {
 	}
 
+	/** Which pose style is used for the given kind, or null when standing. */
+	public static CompanionType.Pose style(CompanionType type, Kind kind) {
+		return switch (kind) {
+			case STAND -> null;
+			case SIT -> type.sitPose();
+			case LIE -> type.liePose();
+		};
+	}
+
 	public static void apply(Mob mob, CompanionType type, Kind kind) {
-		boolean sit = kind == Kind.SIT;
-		boolean lie = kind == Kind.LIE;
-		if (lie && type.liePose() == CompanionType.Pose.SIT_INSTEAD) {
-			sit = true;
-			lie = false;
-		}
+		boolean sit = kind == Kind.SIT && type.sitPose() == CompanionType.Pose.REAL;
+		boolean lie = kind == Kind.LIE && type.liePose() == CompanionType.Pose.REAL;
 
 		if (mob instanceof Cat cat) {
 			cat.setLying(lie);

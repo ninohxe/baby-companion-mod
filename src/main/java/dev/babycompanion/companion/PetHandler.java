@@ -1,5 +1,6 @@
 package dev.babycompanion.companion;
 
+import dev.babycompanion.config.CompanionConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Mob;
@@ -10,8 +11,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /**
- * Right click on the companion pets it. The click is cancelled before vanilla handles it, so nothing is ever sent to
- * the server for it. Sneak + right click keeps the normal behaviour (placing blocks etc.).
+ * Right click on the companion pets it, shift + right click picks it up (and puts it down again). The click is
+ * cancelled before vanilla handles it, so nothing is ever sent to the server for it.
  */
 public final class PetHandler {
 	private static int cooldown;
@@ -32,11 +33,33 @@ public final class PetHandler {
 	public static boolean tryPet(Minecraft minecraft) {
 		CompanionBrain brain = CompanionManager.brain();
 		LocalPlayer player = minecraft.player;
-		if (brain == null || player == null || player.isShiftKeyDown()) {
+		if (brain == null || player == null) {
 			return false;
 		}
-		if (!isAimingAt(minecraft, player, brain.mob())) {
+		boolean sneaking = player.isShiftKeyDown();
+		if (sneaking) {
+			// Shift + right click: pick up / put down (can be switched off in the settings)
+			if (brain.isHeld()) {
+				if (cooldown <= 0) {
+					cooldown = 8;
+					brain.putDown(player);
+				}
+				return true;
+			}
+			if (CompanionConfig.get().pickup && isAimingAt(minecraft, player, brain.mob())) {
+				if (cooldown <= 0) {
+					cooldown = 8;
+					brain.pickUp(player);
+				}
+				return true;
+			}
 			return false;
+		}
+		if (!brain.isHeld() && !isAimingAt(minecraft, player, brain.mob())) {
+			return false;
+		}
+		if (brain.isHeld() && !isAimingAt(minecraft, player, brain.mob())) {
+			return false; // carrying it does not block normal right clicks
 		}
 		if (cooldown <= 0) {
 			cooldown = 6;

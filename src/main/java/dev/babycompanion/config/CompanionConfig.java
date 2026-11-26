@@ -38,6 +38,12 @@ public final class CompanionConfig {
 	/** If you are further away than this, it teleports to you. */
 	public int teleportDistance = 28;
 	public boolean sounds = true;
+	/** Chosen look per animal id, e.g. "wolf" -> "rusty". */
+	public java.util.Map<String, String> variants = new java.util.HashMap<>();
+	/** One of {@link dev.babycompanion.companion.Hats#IDS}. */
+	public String hat = "none";
+	/** Shift + right click picks the companion up. */
+	public boolean pickup = true;
 
 	// ----------------------------------------------------------------------
 
@@ -91,6 +97,9 @@ public final class CompanionConfig {
 		this.wanderRadius = other.wanderRadius;
 		this.teleportDistance = other.teleportDistance;
 		this.sounds = other.sounds;
+		this.variants = new java.util.HashMap<>(other.variants);
+		this.hat = other.hat;
+		this.pickup = other.pickup;
 		sanitize();
 	}
 
@@ -98,11 +107,18 @@ public final class CompanionConfig {
 		return CompanionType.byId(mob);
 	}
 
+	public String variant(CompanionType type) {
+		String v = variants.get(type.id());
+		return v == null || v.isEmpty() ? dev.babycompanion.companion.CompanionVariants.defaultId(type) : v;
+	}
+
 	private void sanitize() {
 		if (name == null) name = "";
 		if (name.length() > 32) name = name.substring(0, 32);
 		mob = CompanionType.byId(mob).id();
 		if (collarColor == null) collarColor = "none";
+		if (variants == null) variants = new java.util.HashMap<>();
+		if (hat == null || !dev.babycompanion.companion.Hats.isValid(hat)) hat = "none";
 		sprintDistance = clamp(sprintDistance, 3, 24);
 		wanderRadius = clamp(wanderRadius, 3, 32);
 		teleportDistance = clamp(teleportDistance, Math.max(16, sprintDistance + 4), 96);

@@ -2,6 +2,7 @@ package dev.babycompanion.companion;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CarpetBlock;
@@ -79,6 +80,11 @@ public final class SpotScanner {
 			return Spot.Kind.CHEST;
 		}
 		if (state.getBlock() instanceof CarpetBlock || state.is(BlockTags.WOOL_CARPETS)) {
+			return Spot.Kind.CARPET;
+		}
+		// Cushions / pillows from furniture mods count as soft spots, just like carpets.
+		String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+		if (path.contains("cushion") || path.contains("pillow") || path.contains("bean_bag") || path.contains("beanbag")) {
 			return Spot.Kind.CARPET;
 		}
 		// Carpets from other mods: very flat blocks that you can stand on.

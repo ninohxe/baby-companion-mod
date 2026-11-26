@@ -1,40 +1,43 @@
 package dev.babycompanion.companion;
 
 /**
- * The animals that can be chosen as a companion. Only entity ids and sound ids are stored here, the actual
- * {@code EntityType}/{@code SoundEvent} objects are looked up from the registries at runtime.
+ * The animals that can be chosen as a companion. Only ids are stored here, the actual {@code EntityType}/
+ * {@code SoundEvent} objects are looked up from the registries at runtime.
  */
 public enum CompanionType {
-	CAT("cat", Pose.REAL, Pose.REAL, true, "entity.cat.ambient", "entity.cat.purr"),
-	WOLF("wolf", Pose.REAL, Pose.SIT_INSTEAD, true, "entity.wolf.ambient", "entity.wolf.pant"),
-	FOX("fox", Pose.REAL, Pose.REAL, false, "entity.fox.ambient", "entity.fox.sniff"),
-	CHICKEN("chicken", Pose.NONE, Pose.NONE, false, "entity.chicken.ambient", "entity.chicken.ambient"),
-	PIG("pig", Pose.NONE, Pose.NONE, false, "entity.pig.ambient", "entity.pig.ambient"),
-	SHEEP("sheep", Pose.NONE, Pose.NONE, false, "entity.sheep.ambient", "entity.sheep.ambient"),
-	RABBIT("rabbit", Pose.NONE, Pose.NONE, false, "entity.rabbit.ambient", "entity.rabbit.ambient"),
-	PANDA("panda", Pose.REAL, Pose.REAL, false, "entity.panda.ambient", "entity.panda.eat");
+	CAT("cat", Pose.REAL, Pose.REAL, true, 0.0F, "entity.cat.ambient", "entity.cat.purr"),
+	WOLF("wolf", Pose.REAL, Pose.SPLOOT, true, 2.5F, "entity.wolf.ambient", "entity.wolf.pant"),
+	FOX("fox", Pose.REAL, Pose.REAL, false, 0.0F, "entity.fox.ambient", "entity.fox.sniff"),
+	CHICKEN("chicken", Pose.LOAF, Pose.LOAF, false, 2.0F, "entity.chicken.ambient", "entity.chicken.ambient"),
+	PIG("pig", Pose.LOAF, Pose.SPLOOT, false, 2.0F, "entity.pig.ambient", "entity.pig.ambient"),
+	SHEEP("sheep", Pose.LOAF, Pose.SPLOOT, false, 4.5F, "entity.sheep.ambient", "entity.sheep.ambient"),
+	RABBIT("rabbit", Pose.LOAF, Pose.LOAF, false, 1.0F, "entity.rabbit.ambient", "entity.rabbit.ambient"),
+	PANDA("panda", Pose.REAL, Pose.REAL, false, 0.0F, "entity.panda.ambient", "entity.panda.eat");
 
 	public enum Pose {
 		/** The vanilla model has a real pose for this. */
 		REAL,
-		/** No lying pose, sits instead. */
-		SIT_INSTEAD,
-		/** No pose at all, just rests standing. */
-		NONE
+		/** Own pose: legs tucked under the body like a loaf of bread. */
+		LOAF,
+		/** Own pose: lying flat on the belly, front legs forward and hind legs stretched back. */
+		SPLOOT
 	}
 
 	private final String id;
 	private final Pose sit;
 	private final Pose lie;
 	private final boolean nativeCollar;
+	/** How many model pixels the body sinks when the legs are tucked away / stretched out. */
+	private final float legLength;
 	private final String ambientSound;
 	private final String petSound;
 
-	CompanionType(String id, Pose sit, Pose lie, boolean nativeCollar, String ambientSound, String petSound) {
+	CompanionType(String id, Pose sit, Pose lie, boolean nativeCollar, float legLength, String ambientSound, String petSound) {
 		this.id = id;
 		this.sit = sit;
 		this.lie = lie;
 		this.nativeCollar = nativeCollar;
+		this.legLength = legLength;
 		this.ambientSound = ambientSound;
 		this.petSound = petSound;
 	}
@@ -55,6 +58,10 @@ public enum CompanionType {
 		return nativeCollar;
 	}
 
+	public float legLength() {
+		return legLength;
+	}
+
 	public String ambientSound() {
 		return ambientSound;
 	}
@@ -65,11 +72,6 @@ public enum CompanionType {
 
 	public String translationKey() {
 		return "baby-companion.mob." + id;
-	}
-
-	public CompanionType next() {
-		CompanionType[] values = values();
-		return values[(ordinal() + 1) % values.length];
 	}
 
 	public static CompanionType byId(String id) {

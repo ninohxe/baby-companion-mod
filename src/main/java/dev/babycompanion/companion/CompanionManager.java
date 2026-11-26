@@ -96,6 +96,8 @@ public final class CompanionManager {
 		float oldHeadRot = mob.getYHeadRot();
 		if (!frozen) {
 			brain.tick(player, config);
+		} else {
+			brain.tickFrozen();
 		}
 		try {
 			// Vanilla tick for animations (tail, sitting/lying transitions, ...). On the client this does not move
@@ -105,6 +107,12 @@ public final class CompanionManager {
 			BabyCompanionClient.LOGGER.debug("Companion tick failed", e);
 		}
 		mob.yHeadRotO = oldHeadRot;
+		if (brain.isHeld()) {
+			// vanilla turns the body towards the walking direction, but in your arms it should keep its pose
+			float yaw = brain.heldYaw(player, 1.0F);
+			mob.yBodyRot = yaw;
+			mob.yBodyRotO = yaw;
+		}
 	}
 
 	private static void spawn(ClientLevel currentLevel, LocalPlayer player, CompanionConfig config) {
@@ -175,13 +183,15 @@ public final class CompanionManager {
 	}
 
 	public static void applyAppearance(Mob mob, CompanionConfig config) {
+		CompanionType type = config.type();
+		CompanionVariants.apply(mob, type, config.variant(type));
 		String name = config.name == null ? "" : config.name.trim();
 		if (name.isEmpty()) {
 			mob.setCustomName(null);
 			mob.setCustomNameVisible(false);
 		} else {
 			mob.setCustomName(Component.literal(name));
-			mob.setCustomNameVisible(config.showName);
+			mob.setCustomNameVisible(config.showName && !(brain != null && brain.mob() == mob && brain.isHeld()));
 		}
 
 		DyeColor collar = collarColor(config);

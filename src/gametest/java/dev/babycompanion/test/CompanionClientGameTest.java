@@ -77,10 +77,18 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.waitFor(mc -> CompanionManager.entity() != null, 100);
 			log("companion spawned: " + describe(context));
 
-			// ---------------------------------------------------------------- each animal, collar + petting
+			// ---------------------------------------------------------------- each animal: look, hat, scarf, poses
+			String[] hats = {"party_hat", "crown", "wizard_hat", "top_hat_red", "straw_hat", "flower_wreath", "glasses", "safari_hat"};
+			String[] variants = {"siamese", "rusty", "snow", "cold", "warm", "pink", "gold", "brown"};
+			String[] colors = {"red", "blue", "lime", "orange", "purple", "cyan", "yellow", "magenta"};
+			int index = 0;
 			for (CompanionType type : CompanionType.values()) {
+				int i = index++;
 				context.runOnClient(mc -> {
 					CompanionConfig.get().mob = type.id();
+					CompanionConfig.get().hat = hats[i];
+					CompanionConfig.get().collarColor = colors[i];
+					CompanionConfig.get().variants.put(type.id(), variants[i]);
 					CompanionManager.markDirty();
 				});
 				context.waitFor(mc -> CompanionManager.entity() != null && typeId(CompanionManager.entity()).equals(type.id()), 40);
@@ -105,15 +113,71 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				});
 				context.waitTicks(8);
 				context.takeScreenshot("animal_" + type.id() + "_front");
+				context.runOnClient(mc -> {
+					Mob mob = CompanionManager.entity();
+					mob.setYRot(135.0F);
+					mob.yBodyRot = 135.0F;
+					mob.setYHeadRot(135.0F);
+				});
 				for (CompanionPoses.Kind kind : new CompanionPoses.Kind[]{CompanionPoses.Kind.SIT, CompanionPoses.Kind.LIE}) {
-					context.runOnClient(mc -> CompanionPoses.apply(CompanionManager.entity(), type, kind));
+					context.runOnClient(mc -> CompanionManager.brain().debugSetPose(kind));
 					context.waitTicks(30);
 					context.takeScreenshot("animal_" + type.id() + "_" + kind.name().toLowerCase());
 				}
-				context.runOnClient(mc -> CompanionPoses.apply(CompanionManager.entity(), type, CompanionPoses.Kind.STAND));
+				context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0));
 				CompanionManager.setFrozen(false);
 				log(type.id() + ": ok, " + describe(context));
 			}
+
+			// ---------------------------------------------------------------- own cushion bed
+			context.runOnClient(mc -> {
+				CompanionConfig.get().mob = "pig";
+				CompanionConfig.get().hat = "none";
+				CompanionConfig.get().collarColor = "light_blue";
+				CompanionManager.markDirty();
+			});
+			context.waitTicks(5);
+			CompanionManager.setFrozen(true);
+			context.runOnClient(mc -> {
+				CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
+				CompanionManager.brain().debugRestOnCushion();
+			});
+			context.waitTicks(4);
+			context.takeScreenshot("cushion_popping");
+			CompanionManager.setFrozen(false);
+			context.waitTicks(30);
+			context.takeScreenshot("cushion_lying");
+			log("cushion: " + describe(context));
+
+			// ---------------------------------------------------------------- pick up with shift + right click
+			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 1.6));
+			context.getInput().lookAt(0.0F, 45.0F);
+			context.waitTicks(3);
+			context.getInput().holdShift();
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(2);
+			context.getInput().releaseShift();
+			boolean held = context.computeOnClient(mc -> CompanionManager.brain().isHeld());
+			log("pick up by shift + right click: " + (held ? "OK (" + CompanionManager.brain().heldStyle() + ")" : "FAILED"));
+			context.getInput().lookAt(0.0F, 0.0F);
+			context.waitTicks(40);
+			context.takeScreenshot("held_first_person");
+			context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+			context.waitTicks(10);
+			context.takeScreenshot("held_third_person");
+			context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+			context.getInput().holdShift();
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(2);
+			context.getInput().releaseShift();
+			boolean down = context.computeOnClient(mc -> !CompanionManager.brain().isHeld());
+			log("put down: " + (down ? "OK " : "FAILED ") + describe(context));
+			context.runOnClient(mc -> {
+				CompanionConfig.get().mob = "cat";
+				CompanionConfig.get().hat = "none";
+				CompanionManager.markDirty();
+			});
+			context.waitTicks(5);
 
 			// ---------------------------------------------------------------- petting with a real right click
 			context.runOnClient(mc -> {
@@ -125,7 +189,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 1.6));
 			context.getInput().lookAt(0.0F, 45.0F);
 			context.waitTicks(3);
-			context.getInput().pressKey(options -> options.keyUse);
+			context.getInput().pressKey(options -> options.keyUse); // plain right click: pet
 			context.waitTicks(2);
 			boolean petted = context.computeOnClient(mc -> CompanionManager.brain().isBeingPetted());
 			context.takeScreenshot("petting");
@@ -189,9 +253,19 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 
 			// ---------------------------------------------------------------- config screen
 			context.getInput().pressKey(290);
+			context.runOnClient(mc -> {
+				CompanionConfig.get().hat = "party_hat";
+				CompanionConfig.get().collarColor = "pink";
+			});
 			context.setScreen(() -> new CompanionConfigScreen(null));
 			context.waitTicks(10);
 			context.takeScreenshot("config_screen");
+			context.runOnClient(mc -> ((CompanionConfigScreen) mc.gui.screen()).debugOpenColorWheel());
+			context.waitTicks(3);
+			context.takeScreenshot("config_color_wheel");
+			context.runOnClient(mc -> ((CompanionConfigScreen) mc.gui.screen()).debugOpenHatList());
+			context.waitTicks(3);
+			context.takeScreenshot("config_hat_list");
 			context.setScreen(() -> null);
 			log("config screen ok");
 		}

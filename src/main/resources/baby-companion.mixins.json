@@ -3,13 +3,18 @@
 	"package": "dev.babycompanion.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"CatAccessor",
+		"ChickenModelPoseMixin",
 		"ClientLevelMixin",
 		"EntityRendererMixin",
-		"CatAccessor",
 		"FoxAccessor",
 		"LivingEntityRendererMixin",
 		"MinecraftMixin",
-		"WolfAccessor"
+		"ModelPartAccessor",
+		"QuadrupedModelPoseMixin",
+		"RabbitModelPoseMixin",
+		"WolfAccessor",
+		"WolfModelPoseMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

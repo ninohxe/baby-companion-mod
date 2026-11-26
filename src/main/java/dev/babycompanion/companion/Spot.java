@@ -11,6 +11,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public record Spot(Kind kind, BlockPos block, Vec3 point) {
 	public enum Kind {
-		BED, CHEST, CARPET, GROUND
+		BED, CHEST, CARPET, GROUND, CUSHION
 	}
 }
