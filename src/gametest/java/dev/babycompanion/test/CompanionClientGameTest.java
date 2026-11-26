@@ -4,6 +4,8 @@ import dev.babycompanion.companion.CompanionBrain;
 import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.CompanionPoses;
 import dev.babycompanion.companion.CompanionType;
+import dev.babycompanion.companion.WorldProps;
+import net.minecraft.world.phys.Vec3;
 import dev.babycompanion.config.CompanionConfig;
 import dev.babycompanion.screen.CompanionConfigScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -129,25 +131,78 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				log(type.id() + ": ok, " + describe(context));
 			}
 
-			// ---------------------------------------------------------------- own cushion bed
+			// ---------------------------------------------------------------- own cushion bed + sleeping eyes
+			for (String sleeper : new String[]{"cat", "wolf", "pig", "sheep", "rabbit", "panda", "fox"}) {
+				context.runOnClient(mc -> {
+					CompanionConfig.get().mob = sleeper;
+					CompanionConfig.get().hat = "none";
+					CompanionConfig.get().collarColor = "light_blue";
+					CompanionManager.markDirty();
+				});
+				context.waitFor(mc -> CompanionManager.entity() != null && typeId(CompanionManager.entity()).equals(sleeper), 40);
+				CompanionManager.setFrozen(true);
+				context.runOnClient(mc -> {
+					CompanionManager.brain().placeAt(x + 0.5, y, z + 1.8);
+					Mob mob = CompanionManager.entity();
+					mob.setYRot(180.0F);
+					mob.yBodyRot = 180.0F;
+					mob.setYHeadRot(180.0F);
+					CompanionManager.brain().debugRestOnCushion();
+				});
+				context.getInput().lookAt(0.0F, 45.0F);
+				CompanionManager.setFrozen(false);
+				context.waitTicks(70);
+				boolean sleeping = context.computeOnClient(mc -> CompanionManager.brain().isSleeping());
+				context.takeScreenshot("sleeping_" + sleeper);
+				log("sleeping " + sleeper + ": " + sleeping);
+			}
+			// the cushion stays where it is when the companion is teleported away
+			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 3.5, y, z + 3.5));
+			context.waitTicks(5);
+			context.takeScreenshot("cushion_stays");
+			boolean cushionStays = context.computeOnClient(mc -> WorldProps.cushion() != null
+					&& Math.abs(WorldProps.cushion().pos.x - (x + 0.5)) < 0.01);
+			log("cushion stays in place after teleport: " + cushionStays);
+
+			// ---------------------------------------------------------------- no pushing
+			context.runOnClient(mc -> CompanionManager.brain().placeAt(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+			Vec3 before = context.computeOnClient(mc -> mc.player.position());
+			context.waitTicks(40);
+			Vec3 after = context.computeOnClient(mc -> mc.player.position());
+			log("player pushed by companion: " + String.format("%.3f", before.distanceTo(after)) + " blocks");
+
+			// ---------------------------------------------------------------- ball
+			context.runOnClient(mc -> {
+				CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
+				CompanionManager.brain().debugPlayWithBall();
+			});
+			context.waitTicks(60);
+			context.takeScreenshot("ball_play");
+			String ballState = context.computeOnClient(mc -> WorldProps.ball() == null ? "no ball" : "ball at " + WorldProps.ball().pos);
+			log("ball: " + ballState + ", companion " + describe(context));
+			// kick it with a left click
+			context.runOnClient(mc -> {
+				WorldProps.Ball ball = WorldProps.ball();
+				if (ball != null) {
+					ball.pos = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 1.5);
+					ball.posO = ball.pos;
+					ball.vel = Vec3.ZERO;
+				}
+				CompanionManager.brain().placeAt(x + 3.5, y, z - 2.0);
+			});
+			context.getInput().lookAt(0.0F, 50.0F);
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyAttack);
+			context.waitTicks(2);
+			double kickSpeed = context.computeOnClient(mc -> WorldProps.ball() == null ? -1.0 : WorldProps.ball().vel.length());
+			log("ball speed after kick: " + String.format("%.2f", kickSpeed));
+			context.waitTicks(20);
+			context.takeScreenshot("ball_kicked");
 			context.runOnClient(mc -> {
 				CompanionConfig.get().mob = "pig";
-				CompanionConfig.get().hat = "none";
-				CompanionConfig.get().collarColor = "light_blue";
 				CompanionManager.markDirty();
 			});
 			context.waitTicks(5);
-			CompanionManager.setFrozen(true);
-			context.runOnClient(mc -> {
-				CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
-				CompanionManager.brain().debugRestOnCushion();
-			});
-			context.waitTicks(4);
-			context.takeScreenshot("cushion_popping");
-			CompanionManager.setFrozen(false);
-			context.waitTicks(30);
-			context.takeScreenshot("cushion_lying");
-			log("cushion: " + describe(context));
 
 			// ---------------------------------------------------------------- pick up with shift + right click
 			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 1.6));
@@ -162,7 +217,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			log("pick up by shift + right click: " + (held ? "OK (" + CompanionManager.brain().heldStyle() + ")" : "FAILED"));
 			context.getInput().lookAt(0.0F, 0.0F);
 			context.waitTicks(40);
-			context.takeScreenshot("held_first_person");
+			context.takeScreenshot("held_first_person_" + CompanionManager.brain().heldStyle());
 			context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
 			context.waitTicks(10);
 			context.takeScreenshot("held_third_person");

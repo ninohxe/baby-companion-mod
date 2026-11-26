@@ -14,7 +14,7 @@
 	"baby-companion.config.teleport_distance": "Teleport ab: %s",
 	"baby-companion.config.teleport_distance.tooltip": "Bist du weiter weg (z. B. beim Fliegen), taucht er direkt neben dir auf.",
 	"baby-companion.config.sounds": "Geräusche",
-	"baby-companion.config.hint": "Rechtsklick: streicheln · Shift+Rechtsklick: hochheben · nur du siehst ihn",
+	"baby-companion.config.hint": "Rechtsklick: streicheln · Shift+Rechtsklick: hochheben · Linksklick: Ball kicken",
 	"baby-companion.mob.cat": "Kätzchen",
 	"baby-companion.mob.wolf": "Welpe",
 	"baby-companion.mob.fox": "Fuchsbaby",
@@ -84,5 +84,6 @@
 	"baby-companion.variant.panda.worried": "Besorgt",
 	"baby-companion.variant.panda.playful": "Verspielt",
 	"baby-companion.variant.panda.brown": "Braun",
-	"baby-companion.variant.panda.aggressive": "Aggressiv"
+	"baby-companion.variant.panda.aggressive": "Aggressiv",
+	"baby-companion.config.bandana.none": "Das Küken hat keinen Hals – hier passt kein Halstuch."
 }

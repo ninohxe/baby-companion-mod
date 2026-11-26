@@ -4,6 +4,7 @@ import dev.babycompanion.companion.CompanionBrain;
 import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.CompanionType;
 import dev.babycompanion.companion.Hats;
+import dev.babycompanion.companion.WorldProps;
 import dev.babycompanion.config.CompanionConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,8 @@ import org.jspecify.annotations.Nullable;
  * @param cushionColor ARGB colour of the own cushion bed
  * @param poseStyle   our own pose (loaf / sploot) or null
  * @param poseAmount  0..1 blend into that pose
- * @param cushion     0..1 size of the own cushion bed
+ * @param lift        how many blocks the companion is lifted (lying in its cushion)
+ * @param eyesClosed  draw closed eyes (sleeping)
  * @param hat         the hat item to draw, or null
  * @param faceAccessory hat sits on the face (glasses) instead of on top of the head
  * @param heldPosition smooth position while carried, or null
@@ -35,7 +37,8 @@ public record CompanionRenderData(
 		int cushionColor,
 		CompanionType.@Nullable Pose poseStyle,
 		float poseAmount,
-		float cushion,
+		float lift,
+		boolean eyesClosed,
 		@Nullable ItemStackRenderState hat,
 		boolean faceAccessory,
 		@Nullable Vec3 heldPosition
@@ -61,7 +64,7 @@ public record CompanionRenderData(
 		}
 		CompanionType type = config.type();
 		DyeColor dye = CompanionManager.collarColor(config);
-		int bandana = dye != null && !type.hasNativeCollar() ? 0xFF000000 | dye.getTextureDiffuseColor() : 0;
+		int bandana = dye != null && type.hasScarf() ? 0xFF000000 | dye.getTextureDiffuseColor() : 0;
 		int cushionColor = dye != null ? 0xFF000000 | dye.getTextureDiffuseColor() : DEFAULT_CUSHION;
 
 		ItemStackRenderState hat = null;
@@ -75,13 +78,19 @@ public record CompanionRenderData(
 		}
 
 		if (!live) {
-			return new CompanionRenderData(type, 0.0F, bandana, cushionColor, null, 0.0F, 0.0F, hat, Hats.isFaceAccessory(config.hat), null);
+			return new CompanionRenderData(type, 0.0F, bandana, cushionColor, null, 0.0F, 0.0F, false, hat, Hats.isFaceAccessory(config.hat), null);
 		}
 		Vec3 held = null;
 		if (brain.isHeld() && Minecraft.getInstance().player != null) {
 			held = brain.heldPosition(Minecraft.getInstance().player, partialTick);
 		}
+		float lift = 0.0F;
+		WorldProps.Cushion cushion = WorldProps.cushion();
+		if (held == null && cushion != null && cushion.contains(entity.position())) {
+			lift = cushion.topHeight() * cushion.grow(partialTick);
+		}
+		boolean eyesClosed = brain.isSleeping() && type.needsOwnClosedEyes();
 		return new CompanionRenderData(type, brain.petSquash(partialTick), bandana, cushionColor, brain.poseStyle(),
-				brain.poseAmount(partialTick), brain.cushion(partialTick), hat, Hats.isFaceAccessory(config.hat), held);
+				brain.poseAmount(partialTick), lift, eyesClosed, hat, Hats.isFaceAccessory(config.hat), held);
 	}
 }

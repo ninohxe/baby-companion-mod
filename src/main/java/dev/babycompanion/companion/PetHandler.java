@@ -68,11 +68,26 @@ public final class PetHandler {
 		return true;
 	}
 
+	/** Left click on the ball kicks it in the direction you look. */
+	public static boolean tryKickBall(Minecraft minecraft) {
+		WorldProps.Ball ball = WorldProps.ball();
+		LocalPlayer player = minecraft.player;
+		if (ball == null || player == null || !isAimingAt(minecraft, player, ball.box().inflate(0.1))) {
+			return false;
+		}
+		Vec3 look = player.getViewVector(1.0F);
+		ball.kick(new Vec3(look.x, 0.0, look.z).normalize().scale(0.55).add(0.0, 0.28 + Math.max(0.0, look.y) * 0.4, 0.0));
+		return true;
+	}
+
 	public static boolean isAimingAt(Minecraft minecraft, LocalPlayer player, Mob mob) {
+		return isAimingAt(minecraft, player, mob.getBoundingBox().inflate(0.15));
+	}
+
+	public static boolean isAimingAt(Minecraft minecraft, LocalPlayer player, AABB box) {
 		double reach = player.entityInteractionRange();
 		Vec3 eye = player.getEyePosition();
 		Vec3 end = eye.add(player.getViewVector(1.0F).scale(reach));
-		AABB box = mob.getBoundingBox().inflate(0.15);
 		Optional<Vec3> hit = box.clip(eye, end);
 		if (hit.isEmpty() && !box.contains(eye)) {
 			return false;

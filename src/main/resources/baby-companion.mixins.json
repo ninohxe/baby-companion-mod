@@ -8,6 +8,7 @@
 		"ClientLevelMixin",
 		"EntityRendererMixin",
 		"FoxAccessor",
+		"LivingEntityPushMixin",
 		"LivingEntityRendererMixin",
 		"MinecraftMixin",
 		"ModelPartAccessor",

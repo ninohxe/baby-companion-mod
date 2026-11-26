@@ -58,6 +58,21 @@ public enum CompanionType {
 		return nativeCollar;
 	}
 
+	/** The chick has no neck, so no scarf. */
+	public boolean hasScarf() {
+		return this != CHICKEN && !nativeCollar;
+	}
+
+	/** Where under the head the scarf sits: 0 = at the snout, 1 = at the back of the head. */
+	public float scarfDepth() {
+		return this == FOX ? 0.72F : 0.3F;
+	}
+
+	/** Fox has a real sleeping texture with closed eyes. */
+	public boolean needsOwnClosedEyes() {
+		return this != FOX;
+	}
+
 	public float legLength() {
 		return legLength;
 	}

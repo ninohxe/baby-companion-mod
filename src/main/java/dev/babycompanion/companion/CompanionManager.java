@@ -63,6 +63,7 @@ public final class CompanionManager {
 	}
 
 	public static void clear() {
+		WorldProps.clear();
 		brain = null;
 		level = null;
 		type = null;
@@ -107,6 +108,7 @@ public final class CompanionManager {
 			BabyCompanionClient.LOGGER.debug("Companion tick failed", e);
 		}
 		mob.yHeadRotO = oldHeadRot;
+		WorldProps.tick(currentLevel, player);
 		if (brain.isHeld()) {
 			// vanilla turns the body towards the walking direction, but in your arms it should keep its pose
 			float yaw = brain.heldYaw(player, 1.0F);

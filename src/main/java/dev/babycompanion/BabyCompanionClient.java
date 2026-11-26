@@ -4,6 +4,10 @@ import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.PetHandler;
 import dev.babycompanion.config.CompanionConfig;
 import dev.babycompanion.render.AccessoryLayer;
+import dev.babycompanion.render.EyeLids;
+import dev.babycompanion.render.PropRenderer;
+import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -26,5 +30,7 @@ public final class BabyCompanionClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> CompanionManager.clear());
 
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register(AccessoryLayer::register);
+		LevelRenderEvents.COLLECT_SUBMITS.register(PropRenderer::collectSubmits);
+		InvalidateRenderStateCallback.EVENT.register(EyeLids::clearCache);
 	}
 }

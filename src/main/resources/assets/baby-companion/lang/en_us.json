@@ -14,7 +14,7 @@
 	"baby-companion.config.teleport_distance": "Teleport from: %s",
 	"baby-companion.config.teleport_distance.tooltip": "If you are further away (e.g. while flying), it appears right next to you.",
 	"baby-companion.config.sounds": "Sounds",
-	"baby-companion.config.hint": "Right-click: pet · shift+right-click: pick up · only you can see it",
+	"baby-companion.config.hint": "Right-click: pet · shift+right-click: pick up · left-click: kick the ball",
 	"baby-companion.mob.cat": "Kitten",
 	"baby-companion.mob.wolf": "Puppy",
 	"baby-companion.mob.fox": "Fox kit",
@@ -84,5 +84,6 @@
 	"baby-companion.variant.panda.worried": "Worried",
 	"baby-companion.variant.panda.playful": "Playful",
 	"baby-companion.variant.panda.brown": "Brown",
-	"baby-companion.variant.panda.aggressive": "Aggressive"
+	"baby-companion.variant.panda.aggressive": "Aggressive",
+	"baby-companion.config.bandana.none": "The chick has no neck, so no scarf."
 }

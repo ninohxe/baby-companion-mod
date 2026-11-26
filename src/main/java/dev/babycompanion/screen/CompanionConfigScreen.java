@@ -113,7 +113,11 @@ public final class CompanionConfigScreen extends Screen {
 					previewDirty = true;
 				}));
 		String colorKey = type.hasNativeCollar() ? "baby-companion.config.collar" : "baby-companion.config.bandana";
-		addRenderableWidget(Button.builder(Component.translatable(colorKey).append(": ").append(colorName(working.collarColor)), b -> {
+		boolean wearsSomething = type.hasNativeCollar() || type.hasScarf();
+		Component colorLabel = wearsSomething
+				? Component.translatable(colorKey).append(": ").append(colorName(working.collarColor))
+				: Component.translatable(colorKey).append(": –");
+		Button colorButton = Button.builder(colorLabel, b -> {
 			int r = ColorWheelPopup.RADIUS + 6;
 			int cx = Math.clamp(b.getX() + b.getWidth() / 2, r, this.width - r);
 			int cy = Math.clamp(b.getY() + b.getHeight() / 2, r, this.height - r);
@@ -122,7 +126,12 @@ public final class CompanionConfigScreen extends Screen {
 				previewDirty = true;
 				rebuildWidgets();
 			});
-		}).pos(x2, y).size(half, 20).build());
+		}).pos(x2, y).size(half, 20).build();
+		colorButton.active = wearsSomething;
+		if (!wearsSomething) {
+			colorButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.bandana.none")));
+		}
+		addRenderableWidget(colorButton);
 		y += ROW;
 
 		addRenderableWidget(Button.builder(dropdownLabel("baby-companion.config.hat", Component.translatable(Hats.translationKey(working.hat))), b ->

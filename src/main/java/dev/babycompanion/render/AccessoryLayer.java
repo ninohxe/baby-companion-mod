@@ -47,8 +47,12 @@ public final class AccessoryLayer<S extends LivingEntityRenderState, M extends E
 	/** Bandana models per head part (the head size decides the shape). */
 	private final Map<ModelPart, ModelPart> bandanas = new IdentityHashMap<>();
 
-	private AccessoryLayer(RenderLayerParent<S, M> parent) {
-		super(parent);
+	private final LivingEntityRenderer<?, S, ?> renderer;
+
+	@SuppressWarnings("unchecked")
+	private AccessoryLayer(LivingEntityRenderer<?, ?, ?> renderer) {
+		super((RenderLayerParent<S, M>) renderer);
+		this.renderer = (LivingEntityRenderer<?, S, ?>) renderer;
 	}
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
@@ -56,7 +60,7 @@ public final class AccessoryLayer<S extends LivingEntityRenderState, M extends E
 			LivingEntityRenderLayerRegistrationCallback.RegistrationHelper helper, EntityRendererProvider.Context context) {
 		Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
 		if (id.getNamespace().equals("minecraft") && TYPES.contains(id.getPath())) {
-			helper.register(new AccessoryLayer((RenderLayerParent) renderer));
+			helper.register(new AccessoryLayer(renderer));
 		}
 	}
 
@@ -85,8 +89,19 @@ public final class AccessoryLayer<S extends LivingEntityRenderState, M extends E
 			part.translateAndRotate(poseStack);
 		}
 
+		if (data.eyesClosed() && !headless) {
+			EyeLids.Lids lids = EyeLids.get(renderer.getTextureLocation(state), cube);
+			if (lids != null) {
+				collector.order(1).submitModelPart(lids.lids(), poseStack, RenderTypes.entityCutout(TEXTURE), lightCoords, OverlayTexture.NO_OVERLAY, null,
+						lids.lidColor());
+				collector.order(1).submitModelPart(lids.lashes(), poseStack, RenderTypes.entityCutout(TEXTURE), lightCoords, OverlayTexture.NO_OVERLAY, null,
+						lids.lashColor());
+			}
+		}
+
 		if (data.bandanaColor() != 0) {
-			ModelPart bandana = bandanas.computeIfAbsent(head, h -> buildBandana(cube, headless));
+			float depth = data.type().scarfDepth();
+			ModelPart bandana = bandanas.computeIfAbsent(head, h -> buildBandana(cube, headless, depth));
 			collector.order(1).submitModelPart(bandana, poseStack, RenderTypes.entityCutout(TEXTURE), lightCoords, OverlayTexture.NO_OVERLAY, null,
 					data.bandanaColor());
 		}
@@ -124,7 +139,7 @@ public final class AccessoryLayer<S extends LivingEntityRenderState, M extends E
 	}
 
 	/** Triangle scarf hanging under the chin, built from 1 pixel rows (pixel art style). */
-	private static ModelPart buildBandana(ModelPart.Cube head, boolean headless) {
+	private static ModelPart buildBandana(ModelPart.Cube head, boolean headless, float depthFactor) {
 		float width = head.maxX - head.minX;
 		float centerX = (head.minX + head.maxX) / 2.0F;
 		CubeListBuilder builder = CubeListBuilder.create().texOffs(0, 0);
@@ -142,7 +157,7 @@ public final class AccessoryLayer<S extends LivingEntityRenderState, M extends E
 			topWidth = Math.max(3.0F, Math.round(width) - 1.0F);
 			rowHeight = 1.0F;
 			top = head.maxY - 0.4F;
-			z = head.minZ + Math.min(2.0F, (head.maxZ - head.minZ) * 0.3F);
+			z = head.minZ + Math.min(4.0F, (head.maxZ - head.minZ) * depthFactor);
 		}
 		// a knot band that wraps a little around the sides
 		builder.addBox(centerX - topWidth / 2.0F - 0.3F, top - 0.5F, z - 0.1F, topWidth + 0.6F, 0.8F, 1.2F);

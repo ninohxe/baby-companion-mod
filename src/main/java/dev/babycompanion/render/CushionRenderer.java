@@ -13,8 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
- * The little cushion bed the companion pops up for itself. It only exists while it is resting on it and is drawn
- * together with the companion, so it is client-side only like everything else.
+ * The little cushion bed the companion pops up for itself (see {@code WorldProps}).
  */
 public final class CushionRenderer {
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("baby-companion", "textures/entity/collar.png");
@@ -47,20 +46,14 @@ public final class CushionRenderer {
 		rim = LayerDefinition.create(rimMesh, 16, 16).bakeRoot().getChild("rim");
 	}
 
-	/** Scale of the cushion for an animal of the given width, including the pop-up animation. */
-	private static float scale(float progress, float entityWidth) {
-		float target = Mth.clamp(entityWidth * 1.7F, 0.5F, 1.0F) / (SIZE / 16.0F);
-		return target * easeOutBack(progress);
+	/** Scale of the cushion model for the given width in blocks, including the pop-up animation. */
+	private static float scale(float progress, float size) {
+		return size / (SIZE / 16.0F) * easeOutBack(progress);
 	}
 
-	/** Height (in blocks) of the cushion surface the animal lies on. */
-	public static float topHeight(float progress, float entityWidth) {
-		return BASE_HEIGHT / 16.0F * scale(progress, entityWidth);
-	}
-
-	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, float progress, float entityWidth, int color) {
+	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, float progress, float size, int color) {
 		build();
-		float s = scale(progress, entityWidth);
+		float s = scale(progress, size);
 		poseStack.pushPose();
 		poseStack.scale(s, s, s);
 		int soft = mix(color, 0xFFFFFFFF, 0.55F); // lighter inside

@@ -29,7 +29,7 @@ import java.util.List;
  */
 public final class CompanionBrain {
 	private enum Mode {
-		IDLE, WANDER, GOTO_SPOT, RESTING, FOLLOW, HELD
+		IDLE, WANDER, GOTO_SPOT, RESTING, FOLLOW, HELD, PLAY
 	}
 
 	/** What happens while you carry the companion. */
@@ -75,10 +75,9 @@ public final class CompanionBrain {
 	private int petTicks;
 	private int lookAtPlayerTicks;
 
-	/** Own little cushion bed: 0 = gone, 1 = fully there. */
-	private float cushion;
-	private float cushionO;
-	private boolean cushionWanted;
+	/** Ticks spent in the current resting pose (for falling asleep and changing poses). */
+	private int poseTicks;
+	private int kickCooldown;
 
 	/** Blend between standing and the current sit / lie pose, for our own poses. */
 	private float poseAmount;
@@ -114,8 +113,16 @@ public final class CompanionBrain {
 	/** Only for the in-game tests: pop up the own cushion and lie down on it. */
 	public void debugRestOnCushion() {
 		stopMoving();
-		startResting(new Spot(Spot.Kind.CUSHION, mob.blockPosition(), mob.position()));
+		spawnOwnCushion();
+		startResting(cushionSpot(WorldProps.cushion()), CompanionPoses.Kind.LIE);
 		modeTicks = 100000;
+	}
+
+	/** Only for the in-game tests: pop up a ball and play with it. */
+	public void debugPlayWithBall() {
+		stopMoving();
+		WorldProps.spawnBall(mob.level(), mob.position().add(Vec3.directionFromRotation(0.0F, mob.getYRot()).scale(0.8)));
+		setMode(Mode.PLAY, 600);
 	}
 
 	public boolean isBeingPetted() {
@@ -126,8 +133,14 @@ public final class CompanionBrain {
 		return type;
 	}
 
-	public float cushion(float partialTick) {
-		return Mth.lerp(partialTick, cushionO, cushion);
+	/** Sleeping: lying on a bed or cushion for a moment. The eyes are drawn closed then. */
+	public boolean isSleeping() {
+		return mode == Mode.RESTING && pose == CompanionPoses.Kind.LIE && poseTicks > 50 && spot != null
+				&& (spot.kind() == Spot.Kind.BED || spot.kind() == Spot.Kind.CUSHION);
+	}
+
+	public boolean isPlaying() {
+		return mode == Mode.PLAY;
 	}
 
 	public float poseAmount(float partialTick) {
@@ -238,23 +251,23 @@ public final class CompanionBrain {
 			}
 			case RESTING -> {
 				stopMoving();
-				if (spot != null && spot.kind() == Spot.Kind.CUSHION && pose == CompanionPoses.Kind.STAND && cushion >= 1.0F) {
-					// the cushion is ready: hop on and curl up
-					setPose(CompanionPoses.Kind.LIE);
+				poseTicks++;
+				if (spot != null && spot.kind() == Spot.Kind.CUSHION && WorldProps.cushion() != null) {
+					WorldProps.cushion().use();
 				}
-				boolean spotGone = spot != null && spot.kind() != Spot.Kind.GROUND && spot.kind() != Spot.Kind.CUSHION && !spotStillValid(spot);
+				// a bit of variety: now and then change between sitting and lying
+				if (poseTicks > 200 && pose != CompanionPoses.Kind.STAND && random.nextInt(260) == 0 && spot != null
+						&& spot.kind() != Spot.Kind.CHEST) {
+					setPose(pose == CompanionPoses.Kind.LIE ? CompanionPoses.Kind.SIT : CompanionPoses.Kind.LIE);
+				}
+				boolean spotGone = spot != null && !spotStillValid(spot);
 				if (--modeTicks <= 0 || spotGone || !mob.onGround() && mob.getDeltaMovement().y < -0.1) {
-					boolean hadCushion = cushionWanted;
 					setPose(CompanionPoses.Kind.STAND);
-					cushionWanted = false;
 					lastSpot = spot;
-					// wait until the cushion is gone before walking away
-					setMode(Mode.IDLE, (hadCushion ? 14 : 0) + 40 + random.nextInt(80));
-					if (hadCushion) {
-						poof();
-					}
+					setMode(Mode.IDLE, 40 + random.nextInt(80));
 				}
 			}
+			case PLAY -> tickPlay(player, config);
 			case HELD -> {
 			}
 		}
@@ -266,23 +279,36 @@ public final class CompanionBrain {
 		List<Spot> chests = scanner.chests();
 		List<Spot> carpets = scanner.carpets();
 
-		// bed, carpet and the own cushion have the same chance
+		// The surroundings come first: beds, carpets/cushions and chests. Popping up an own cushion or a ball is rare.
 		int sleepWeight = night ? 40 : 22;
+		WorldProps.Cushion existingCushion = WorldProps.usableCushion(player.position(), config.wanderRadius);
+		WorldProps.Ball ball = WorldProps.playableBall(player.position(), config.wanderRadius + 4);
 		int wBed = beds.isEmpty() ? 0 : sleepWeight;
 		int wCarpet = carpets.isEmpty() ? 0 : sleepWeight; // carpets are preferred over plain ground
-		int wOwnBed = sleepWeight;
+		int wCushion = existingCushion == null ? 0 : sleepWeight;
+		int wOwnBed = existingCushion == null && mob.onGround() && !isInFluid(mob.level()) ? 4 : 0;
+		int wPlay = ball == null ? 0 : 35;
+		int wNewBall = ball == null && WorldProps.ball() == null ? 3 : 0;
 		int wChest = chests.isEmpty() ? 0 : 22;
 		int wWander = 22;
 		int wSitHere = 10;
-		int total = wBed + wChest + wCarpet + wOwnBed + wWander + wSitHere;
+		int total = wBed + wChest + wCarpet + wCushion + wOwnBed + wPlay + wNewBall + wWander + wSitHere;
 		int roll = random.nextInt(total);
 
 		Spot chosen = null;
 		if ((roll -= wOwnBed) < 0) {
-			if (mob.onGround() && !isInFluid(mob.level())) {
-				startResting(new Spot(Spot.Kind.CUSHION, mob.blockPosition(), mob.position()));
-				return;
-			}
+			spawnOwnCushion();
+			startResting(cushionSpot(WorldProps.cushion()), null);
+			return;
+		} else if ((roll -= wNewBall) < 0) {
+			WorldProps.spawnBall(mob.level(), mob.position().add(Vec3.directionFromRotation(0.0F, mob.getYRot()).scale(0.7)));
+			setMode(Mode.PLAY, 500 + random.nextInt(400));
+			return;
+		} else if ((roll -= wPlay) < 0) {
+			setMode(Mode.PLAY, 400 + random.nextInt(400));
+			return;
+		} else if ((roll -= wCushion) < 0) {
+			chosen = cushionSpot(existingCushion);
 		} else if ((roll -= wBed) < 0) {
 			chosen = pick(beds, player, config);
 		} else if ((roll -= wChest) < 0) {
@@ -352,19 +378,18 @@ public final class CompanionBrain {
 	}
 
 	private void startResting(Spot restSpot) {
+		startResting(restSpot, null);
+	}
+
+	private void startResting(Spot restSpot, CompanionPoses.Kind forced) {
 		spot = restSpot;
-		CompanionPoses.Kind kind = switch (restSpot.kind()) {
-			case BED -> CompanionPoses.Kind.LIE;
+		CompanionPoses.Kind kind = forced != null ? forced : switch (restSpot.kind()) {
+			case BED -> random.nextInt(4) == 0 ? CompanionPoses.Kind.SIT : CompanionPoses.Kind.LIE;
 			case CHEST -> CompanionPoses.Kind.SIT;
-			case CARPET -> random.nextInt(3) == 0 ? CompanionPoses.Kind.SIT : CompanionPoses.Kind.LIE;
+			case CARPET, CUSHION -> random.nextBoolean() ? CompanionPoses.Kind.SIT : CompanionPoses.Kind.LIE;
 			case GROUND -> random.nextInt(4) == 0 ? CompanionPoses.Kind.LIE : CompanionPoses.Kind.SIT;
-			case CUSHION -> CompanionPoses.Kind.STAND; // lies down once the cushion has popped up
 		};
 		setPose(kind);
-		if (restSpot.kind() == Spot.Kind.CUSHION) {
-			cushionWanted = true;
-			poof();
-		}
 		int base = switch (restSpot.kind()) {
 			case BED, CUSHION -> isNight(mob.level()) ? 1200 : 400; // naps during the day, sleeps at night
 			case GROUND -> 160;
@@ -390,6 +415,9 @@ public final class CompanionBrain {
 	}
 
 	private void setPose(CompanionPoses.Kind kind) {
+		if (kind != pose) {
+			poseTicks = 0;
+		}
 		pose = kind;
 		CompanionType.Pose style = CompanionPoses.style(type, kind);
 		if (style != null) {
@@ -562,7 +590,8 @@ public final class CompanionBrain {
 		BlockState state = mob.level().getBlockState(s.block());
 		return switch (s.kind()) {
 			case BED, CHEST, CARPET -> !state.isAir();
-			case GROUND, CUSHION -> true;
+			case GROUND -> true;
+			case CUSHION -> WorldProps.cushion() != null && WorldProps.cushion().pos.equals(s.point()) && !WorldProps.cushion().isRemoving();
 		};
 	}
 
@@ -662,8 +691,6 @@ public final class CompanionBrain {
 	}
 
 	private void tickAnimations() {
-		cushionO = cushion;
-		cushion = Mth.clamp(cushion + (cushionWanted ? 0.1F : -0.1F), 0.0F, 1.0F);
 		poseAmountO = poseAmount;
 		boolean customPose = pose != CompanionPoses.Kind.STAND && CompanionPoses.style(type, pose) != CompanionType.Pose.REAL;
 		poseAmount = Mth.clamp(poseAmount + (customPose ? 0.125F : -0.125F), 0.0F, 1.0F);
@@ -681,7 +708,6 @@ public final class CompanionBrain {
 	public void pickUp(Player player) {
 		stopMoving();
 		setPose(CompanionPoses.Kind.STAND);
-		cushionWanted = false;
 		heldStyle = random.nextBoolean() ? HeldStyle.CUDDLE : HeldStyle.LIFT;
 		heldTicks = 0;
 		mode = Mode.HELD;
@@ -735,7 +761,7 @@ public final class CompanionBrain {
 		mob.setYRot(yaw);
 		mob.yBodyRot = yaw;
 		mob.setYHeadRot(yaw + (heldStyle == HeldStyle.CUDDLE ? Mth.sin(heldTicks * 0.15F) * 20.0F : 0.0F));
-		mob.setXRot(heldStyle == HeldStyle.LIFT ? -20.0F : 10.0F);
+		mob.setXRot(heldStyle == HeldStyle.LIFT ? -25.0F : -15.0F); // looks up at you
 		Level level = mob.level();
 		if (heldStyle == HeldStyle.CUDDLE && heldTicks % 30 == 0) {
 			Vec3 away = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(0.25);
@@ -753,29 +779,79 @@ public final class CompanionBrain {
 		}
 	}
 
-	/** Where the companion is while carried. Also used every frame by the renderer for smooth movement. */
+	/** Where the companion is while carried: low at the right side of the screen, in your arm. */
 	public Vec3 heldPosition(Player player, float partialTick) {
 		float yaw = player.getYRot(partialTick);
-		Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
+		float rad = yaw * Mth.DEG_TO_RAD;
+		Vec3 forward = new Vec3(-Mth.sin(rad), 0.0, Mth.cos(rad));
+		Vec3 right = new Vec3(-Mth.cos(rad), 0.0, -Mth.sin(rad));
 		Vec3 eye = player.getEyePosition(partialTick);
 		float t = heldTicks + partialTick;
 		if (heldStyle == HeldStyle.LIFT) {
-			// held up high in front of you, bobbing happily
-			double bob = Mth.sin(t * 0.22F) * 0.08;
-			return eye.add(forward.scale(1.0)).add(0.0, 0.1 + bob, 0.0);
+			// lifted up proudly next to you
+			double bob = Mth.sin(t * 0.2F) * 0.04;
+			return eye.add(forward.scale(0.85)).add(right.scale(0.42)).add(0.0, -0.32 + bob, 0.0);
 		}
-		// in your arms, at the bottom of the screen
-		double sway = Mth.sin(t * 0.12F) * 0.03;
-		return eye.add(forward.scale(1.0)).add(0.0, -0.58 + sway, 0.0);
+		// cuddled in your arm
+		double breathe = Mth.sin(t * 0.1F) * 0.015;
+		return eye.add(forward.scale(0.75)).add(right.scale(0.38)).add(0.0, -0.62 + breathe, 0.0);
 	}
 
+	/** Turned towards your face, so it looks at you. */
 	public float heldYaw(Player player, float partialTick) {
-		float yaw = player.getYRot(partialTick);
+		Vec3 pos = heldPosition(player, partialTick);
+		Vec3 eye = player.getEyePosition(partialTick);
+		float toPlayer = (float) (Mth.atan2(eye.z - pos.z, eye.x - pos.x) * Mth.RAD_TO_DEG) - 90.0F;
 		float t = heldTicks + partialTick;
-		if (heldStyle == HeldStyle.LIFT) {
-			return yaw + Mth.sin(t * 0.08F) * 25.0F; // looks around proudly
+		float wiggle = heldStyle == HeldStyle.CUDDLE ? Mth.sin(t * 0.09F) * 8.0F : Mth.sin(t * 0.07F) * 14.0F;
+		return toPlayer + wiggle;
+	}
+
+	// ------------------------------------------------------------------------------------------------------------
+	// own cushion & ball
+	// ------------------------------------------------------------------------------------------------------------
+
+	private void spawnOwnCushion() {
+		CompanionConfig config = CompanionConfig.get();
+		net.minecraft.world.item.DyeColor dye = CompanionManager.collarColor(config);
+		int color = dye != null ? 0xFF000000 | dye.getTextureDiffuseColor() : 0xFFC9A27E;
+		WorldProps.spawnCushion(mob.level(), new Vec3(mob.getX(), Math.floor(mob.getY() + 0.01), mob.getZ()), mob.yBodyRot, mob.getBbWidth(), color);
+	}
+
+	private static Spot cushionSpot(WorldProps.Cushion cushion) {
+		return new Spot(Spot.Kind.CUSHION, BlockPos.containing(cushion.pos), cushion.pos);
+	}
+
+	private void tickPlay(Player player, CompanionConfig config) {
+		WorldProps.Ball ball = WorldProps.playableBall(player.position(), config.wanderRadius + 6);
+		if (ball == null || --modeTicks <= 0) {
+			stopMoving();
+			setMode(Mode.IDLE, 40 + random.nextInt(60));
+			return;
 		}
-		return yaw + 180.0F + Mth.sin(t * 0.1F) * 12.0F; // snuggles towards you
+		speed = SPRINT_SPEED * 0.8;
+		if (kickCooldown > 0) {
+			kickCooldown--;
+		}
+		double dx = ball.pos.x - mob.getX();
+		double dz = ball.pos.z - mob.getZ();
+		double dist = Math.sqrt(dx * dx + dz * dz);
+		if (dist < 0.55 + mob.getBbWidth() / 2 && Math.abs(ball.pos.y - mob.getY()) < 0.8) {
+			if (kickCooldown <= 0) {
+				// nudge the ball, roughly away from us, sometimes with a little hop
+				Vec3 dir = new Vec3(dx, 0.0, dz).normalize();
+				float turn = (random.nextFloat() - 0.5F) * 0.8F;
+				dir = dir.yRot(turn);
+				ball.kick(dir.scale(0.22 + random.nextDouble() * 0.12).add(0.0, 0.1 + random.nextDouble() * 0.1, 0.0));
+				kickCooldown = 18 + random.nextInt(20);
+				if (mob.onGround() && random.nextInt(3) == 0) {
+					velY = 0.32;
+				}
+			}
+			stopMoving();
+		} else {
+			setMoveTarget(ball.pos, 0);
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------------------
@@ -807,8 +883,6 @@ public final class CompanionBrain {
 	public void placeAt(double x, double y, double z) {
 		stopMoving();
 		setPose(CompanionPoses.Kind.STAND);
-		cushionWanted = false;
-		cushion = cushionO = 0.0F;
 		mob.setPos(x, y, z);
 		mob.setOldPosAndRot();
 		velX = velY = velZ = 0;
