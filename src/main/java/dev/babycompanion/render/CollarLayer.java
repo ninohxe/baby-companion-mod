@@ -38,10 +38,10 @@ public final class CollarLayer<S extends LivingEntityRenderState, M extends Enti
 	}
 
 	private static final Map<String, Spec> SPECS = Map.of(
-			"pig", new Spec(new String[]{"head"}, new float[]{-3.8F, -5.3F, -3.0F, 7.6F, 6.6F, 1.0F}),
-			"sheep", new Spec(new String[]{"head"}, new float[]{-3.4F, -5.4F, -2.6F, 6.8F, 6.8F, 1.0F}),
+			"pig", new Spec(new String[]{"head"}, new float[]{-3.8F, -5.3F, -2.7F, 7.6F, 6.6F, 1.0F}),
+			"sheep", new Spec(new String[]{"head"}, new float[]{-3.4F, -5.4F, -1.9F, 6.8F, 6.8F, 1.0F}),
 			"panda", new Spec(new String[]{"head"}, new float[]{-3.8F, -3.3F, -1.2F, 7.6F, 6.6F, 1.0F}),
-			"fox", new Spec(new String[]{"head"}, new float[]{-3.3F, -2.4F, -2.1F, 6.6F, 5.6F, 1.0F}),
+			"fox", new Spec(new String[]{"head"}, new float[]{-3.3F, -2.4F, -1.5F, 6.6F, 5.6F, 1.0F}),
 			"rabbit", new Spec(new String[]{"body", "head"}, new float[]{-2.8F, -3.3F, -0.6F, 5.6F, 4.6F, 1.0F}),
 			"chicken", new Spec(new String[]{"body"}, new float[]{-2.3F, 0.8F, -1.05F, 4.6F, 0.8F, 4.6F})
 	);

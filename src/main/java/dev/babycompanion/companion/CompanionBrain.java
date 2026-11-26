@@ -267,7 +267,11 @@ public final class CompanionBrain {
 			case GROUND -> random.nextInt(4) == 0 ? CompanionPoses.Kind.LIE : CompanionPoses.Kind.SIT;
 		};
 		setPose(kind);
-		int base = restSpot.kind() == Spot.Kind.BED ? 900 : restSpot.kind() == Spot.Kind.GROUND ? 160 : 500;
+		int base = switch (restSpot.kind()) {
+			case BED -> isNight(mob.level()) ? 1200 : 400; // naps during the day, sleeps at night
+			case GROUND -> 160;
+			default -> 360;
+		};
 		setMode(Mode.RESTING, base + random.nextInt(base));
 	}
 

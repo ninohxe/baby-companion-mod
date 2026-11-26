@@ -156,6 +156,7 @@ public final class CompanionConfigScreen extends Screen {
 			preview = CompanionManager.createBaby(this.minecraft.level, type);
 			previewType = type;
 			if (preview != null) {
+				preview.setId(-1_337_421);
 				preview.setNoAi(true);
 				CompanionPoses.apply(preview, type, CompanionPoses.Kind.STAND);
 			}
