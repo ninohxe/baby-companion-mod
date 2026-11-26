@@ -178,7 +178,7 @@ public final class CompanionConfigScreen extends Screen {
 		int x0 = (this.width - totalWidth) / 2;
 		int y0 = 36;
 		int x1 = x0 + PREVIEW_SIZE;
-		int y1 = y0 + PREVIEW_SIZE + 52;
+		int y1 = Math.min(y0 + PREVIEW_SIZE + 54, this.height - 46);
 		graphics.fill(x0, y0, x1, y1, 0x66000000);
 
 		updatePreview();

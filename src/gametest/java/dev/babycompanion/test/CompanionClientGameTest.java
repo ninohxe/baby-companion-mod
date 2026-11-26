@@ -159,6 +159,14 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			boolean collided = context.computeOnClient(mc -> insideBlock(mc));
 			log("inside a block: " + collided);
 
+			// ---------------------------------------------------------------- carpet is preferred over plain ground
+			sp.getServer().runCommand("setblock %d %d %d minecraft:air".formatted(x + 4, y, z + 2));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:air".formatted(x - 4, y, z + 2, x - 4, y, z + 3));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:white_carpet".formatted(x - 2, y, z - 1, x - 1, y, z));
+			int carpetTicks = context.waitFor(mc -> CompanionManager.brain().debugState().contains("CARPET"), 1800);
+			log("went to a carpet after " + carpetTicks + " ticks: " + describe(context));
+			context.takeScreenshot("carpet");
+
 			// ---------------------------------------------------------------- follow
 			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:grass_block".formatted(x + 10, y - 1, z - 9, x + 30, y - 1, z + 9));
 			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:air".formatted(x + 10, y, z - 9, x + 30, y + 6, z + 9));
