@@ -5,8 +5,8 @@
   32
  ],
  "textures": {
-  "0": "baby-companion:hat/cylinder_hat_blue",
-  "particle": "baby-companion:hat/cylinder_hat_blue"
+  "0": "baby-companion:item/hat/cylinder_hat_blue",
+  "particle": "baby-companion:item/hat/cylinder_hat_blue"
  },
  "elements": [
   {

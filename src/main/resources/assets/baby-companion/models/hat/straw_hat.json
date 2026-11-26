@@ -5,8 +5,8 @@
   32
  ],
  "textures": {
-  "0": "baby-companion:hat/straw_hat",
-  "particle": "baby-companion:hat/straw_hat"
+  "0": "baby-companion:item/hat/straw_hat",
+  "particle": "baby-companion:item/hat/straw_hat"
  },
  "elements": [
   {

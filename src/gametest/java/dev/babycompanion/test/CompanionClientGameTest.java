@@ -154,6 +154,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.getInput().lookAt(0.0F, 45.0F);
 			context.waitTicks(3);
 			context.getInput().holdShift();
+			context.waitTicks(3);
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(2);
 			context.getInput().releaseShift();
@@ -167,6 +168,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("held_third_person");
 			context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 			context.getInput().holdShift();
+			context.waitTicks(3);
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(2);
 			context.getInput().releaseShift();

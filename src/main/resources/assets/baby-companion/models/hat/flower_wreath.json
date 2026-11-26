@@ -1,8 +1,8 @@
 {
  "credit": "Made with Blockbench",
  "textures": {
-  "0": "baby-companion:hat/flower_wreath",
-  "particle": "baby-companion:hat/flower_wreath"
+  "0": "baby-companion:item/hat/flower_wreath",
+  "particle": "baby-companion:item/hat/flower_wreath"
  },
  "elements": [
   {

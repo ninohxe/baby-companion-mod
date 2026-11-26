@@ -1,8 +1,8 @@
 {
  "credit": "Made with Blockbench",
  "textures": {
-  "0": "baby-companion:hat/party_hat",
-  "particle": "baby-companion:hat/party_hat"
+  "0": "baby-companion:item/hat/party_hat",
+  "particle": "baby-companion:item/hat/party_hat"
  },
  "elements": [
   {

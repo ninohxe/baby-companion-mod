@@ -41,6 +41,7 @@ import java.util.Set;
  */
 public final class AccessoryLayer<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("baby-companion", "textures/entity/collar.png");
+	private static final float HAT_SCALE = 0.85F;
 	private static final Set<String> TYPES = Set.of("cat", "wolf", "fox", "chicken", "pig", "sheep", "rabbit", "panda");
 
 	/** Bandana models per head part (the head size decides the shape). */
@@ -99,15 +100,18 @@ public final class AccessoryLayer<S extends LivingEntityRenderState, M extends E
 	private static void submitHat(PoseStack poseStack, SubmitNodeCollector collector, int light, LivingEntityRenderState state,
 			CompanionRenderData data, ModelPart.Cube cube) {
 		float width = cube.maxX - cube.minX;
-		float s = width / 8.0F; // hats are made for the 8 pixel wide player head
+		// hats are made for the 8 pixel wide player head; baby heads are small, so make them a bit smaller still
+		float s = width / 8.0F * HAT_SCALE;
 		float centerX = (cube.minX + cube.maxX) / 2.0F;
 		float centerZ = (cube.minZ + cube.maxZ) / 2.0F;
 		// virtual player head (8x8x8 * s) placed so that its top matches the top of the animal's head
 		float virtualCenterY = cube.minY + 4.0F * s;
 		if (data.faceAccessory()) {
 			// glasses: align the front of the virtual head with the face, and the eyes roughly with the middle
-			centerZ = cube.minZ + 4.0F * s;
-			virtualCenterY = (cube.minY + cube.maxY) / 2.0F;
+			float fit = width / 8.0F; // glasses must match the face exactly
+			s = fit;
+			centerZ = cube.minZ + 4.0F * fit;
+			virtualCenterY = cube.minY + (cube.maxY - cube.minY) * 0.38F;
 		}
 		poseStack.pushPose();
 		poseStack.translate(centerX / 16.0F, virtualCenterY / 16.0F, centerZ / 16.0F);

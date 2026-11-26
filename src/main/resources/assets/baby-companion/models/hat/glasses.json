@@ -1,8 +1,8 @@
 {
  "credit": "Made with Blockbench",
  "textures": {
-  "0": "baby-companion:hat/glasses",
-  "particle": "baby-companion:hat/glasses"
+  "0": "baby-companion:item/hat/glasses",
+  "particle": "baby-companion:item/hat/glasses"
  },
  "elements": [
   {

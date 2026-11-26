@@ -36,7 +36,7 @@ public final class PetHandler {
 		if (brain == null || player == null) {
 			return false;
 		}
-		boolean sneaking = player.isShiftKeyDown();
+		boolean sneaking = player.isShiftKeyDown() || minecraft.options.keyShift.isDown();
 		if (sneaking) {
 			// Shift + right click: pick up / put down (can be switched off in the settings)
 			if (brain.isHeld()) {

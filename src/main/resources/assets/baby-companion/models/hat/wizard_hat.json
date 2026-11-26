@@ -1,8 +1,8 @@
 {
  "credit": "Made with Blockbench",
  "textures": {
-  "0": "baby-companion:hat/wizard_hat_texture",
-  "particle": "baby-companion:hat/wizard_hat_texture"
+  "0": "baby-companion:item/hat/wizard_hat_texture",
+  "particle": "baby-companion:item/hat/wizard_hat_texture"
  },
  "elements": [
   {
