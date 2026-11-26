@@ -53,11 +53,12 @@ public final class EyeLids {
 	}
 
 	private static @Nullable Lids compute(Identifier texture, ModelPart.Cube head) {
+		// the face is the polygon furthest to the front (cubes can be slightly inflated, so compare loosely)
 		ModelPart.Polygon front = null;
 		for (ModelPart.Polygon polygon : head.polygons) {
 			boolean allFront = true;
 			for (ModelPart.Vertex v : polygon.vertices()) {
-				if (Math.abs(v.z() - head.minZ) > 1.0E-3) {
+				if (Math.abs(v.z() - head.minZ) > 0.3F) {
 					allFront = false;
 				}
 			}
@@ -66,10 +67,12 @@ public final class EyeLids {
 			}
 		}
 		if (front == null) {
+			lastDescription = "no front face";
 			return null;
 		}
 		Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(texture);
 		if (resource.isEmpty()) {
+			lastDescription = "texture not found: " + texture;
 			return null;
 		}
 		try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
@@ -186,7 +189,7 @@ public final class EyeLids {
 		int lash = darker(lid, 0.45F);
 		CubeListBuilder lids = CubeListBuilder.create().texOffs(0, 0);
 		CubeListBuilder lashes = CubeListBuilder.create().texOffs(0, 0);
-		float z = head.minZ - 0.06F;
+		float z = head.minZ - 0.1F;
 		for (int x = 0; x < w; x++) {
 			for (int y = 0; y < h; y++) {
 				if (!eye[x][y]) {
