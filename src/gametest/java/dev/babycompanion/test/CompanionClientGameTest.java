@@ -71,7 +71,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			sp.getServer().runCommand("kill @e[type=!player]");
 			sp.getServer().runCommand("tp @p %d %d %d 0 30".formatted(x, y, z));
 			context.waitTicks(10);
-			context.runOnClient(mc -> mc.options.hideGui = true);
+			context.getInput().pressKey(290); // F1: hide HUD and hand
 
 			// ---------------------------------------------------------------- spawn
 			context.waitFor(mc -> CompanionManager.entity() != null, 100);
@@ -180,7 +180,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			log("distance after teleport test: " + String.format("%.1f", tpDistance));
 
 			// ---------------------------------------------------------------- config screen
-			context.runOnClient(mc -> mc.options.hideGui = false);
+			context.getInput().pressKey(290);
 			context.setScreen(() -> new CompanionConfigScreen(null));
 			context.waitTicks(10);
 			context.takeScreenshot("config_screen");
