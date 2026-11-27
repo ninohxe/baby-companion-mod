@@ -153,6 +153,16 @@ public final class CompanionConfigScreen extends Screen {
 		y += ROW;
 		addRenderableWidget(new IntSlider(x, y, half, "baby-companion.config.teleport_distance", 16, 96, working.teleportDistance,
 				v -> working.teleportDistance = v));
+		// 0 = both, 1 = only cushion, 2 = only ball, 3 = none
+		int props = working.ownCushion ? (working.ball ? 0 : 1) : (working.ball ? 2 : 3);
+		CycleButton<Integer> propsButton = CycleButton.builder((Integer v) -> Component.translatable("baby-companion.config.props." + v), props)
+				.withValues(0, 1, 2, 3)
+				.create(x2, y, half, 20, Component.translatable("baby-companion.config.props"), (b, v) -> {
+					working.ownCushion = v == 0 || v == 1;
+					working.ball = v == 0 || v == 2;
+				});
+		propsButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.props.tooltip")));
+		addRenderableWidget(propsButton);
 
 		int buttonsY = this.height - 28;
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> saveAndClose())

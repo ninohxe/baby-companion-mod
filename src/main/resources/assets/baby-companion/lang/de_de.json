@@ -85,5 +85,11 @@
 	"baby-companion.variant.panda.playful": "Verspielt",
 	"baby-companion.variant.panda.brown": "Braun",
 	"baby-companion.variant.panda.aggressive": "Aggressiv",
-	"baby-companion.config.bandana.none": "Das Küken hat keinen Hals – hier passt kein Halstuch."
+	"baby-companion.config.bandana.none": "Das Küken hat keinen Hals – hier passt kein Halstuch.",
+	"baby-companion.config.props": "Extras",
+	"baby-companion.config.props.0": "Kissen + Ball",
+	"baby-companion.config.props.1": "Nur Kissen",
+	"baby-companion.config.props.2": "Nur Ball",
+	"baby-companion.config.props.3": "Aus",
+	"baby-companion.config.props.tooltip": "Ab und zu lässt dein Companion ein eigenes Kissen oder einen Ball erscheinen. Beides verschwindet nach 30 Sekunden ohne Benutzung."
 }

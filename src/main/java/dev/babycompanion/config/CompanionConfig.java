@@ -44,6 +44,10 @@ public final class CompanionConfig {
 	public String hat = "none";
 	/** Shift + right click picks the companion up. */
 	public boolean pickup = true;
+	/** Now and then the companion pops up its own cushion bed. */
+	public boolean ownCushion = true;
+	/** Now and then the companion pops up a ball to play with. */
+	public boolean ball = true;
 
 	// ----------------------------------------------------------------------
 
@@ -100,6 +104,8 @@ public final class CompanionConfig {
 		this.variants = new java.util.HashMap<>(other.variants);
 		this.hat = other.hat;
 		this.pickup = other.pickup;
+		this.ownCushion = other.ownCushion;
+		this.ball = other.ball;
 		sanitize();
 	}
 

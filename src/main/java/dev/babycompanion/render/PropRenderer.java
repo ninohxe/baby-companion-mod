@@ -24,8 +24,8 @@ import net.minecraft.world.phys.Vec3;
 /** Draws the cushion bed and the ball, which live in the world independent of the companion. */
 public final class PropRenderer {
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("baby-companion", "textures/entity/collar.png");
-	private static ModelPart ballBody;
-	private static ModelPart ballStripe;
+	private static final Identifier BALL_TEXTURE = Identifier.fromNamespaceAndPath("baby-companion", "textures/entity/ball.png");
+	private static ModelPart ballCube;
 
 	private PropRenderer() {
 	}
@@ -49,10 +49,13 @@ public final class PropRenderer {
 		if (cushion != null) {
 			float grow = cushion.grow(partialTick);
 			if (grow > 0.0F) {
+				// pops up with a bounce, fades out when it goes away
+				boolean fading = cushion.isFadingOut();
 				poseStack.pushPose();
 				poseStack.translate(cushion.pos.x - camera.x, cushion.pos.y - camera.y, cushion.pos.z - camera.z);
 				poseStack.rotateDegrees(Axis.YP, -cushion.yaw);
-				CushionRenderer.submit(poseStack, collector, light(level, WorldProps.lightPos(cushion.pos)), grow, cushion.size, cushion.color);
+				CushionRenderer.submit(poseStack, collector, light(level, WorldProps.lightPos(cushion.pos)), fading ? 1.0F : grow,
+						fading ? grow : 1.0F, cushion.size, cushion.color);
 				poseStack.popPose();
 			}
 		}
@@ -61,15 +64,18 @@ public final class PropRenderer {
 			float grow = ball.grow(partialTick);
 			if (grow > 0.0F) {
 				buildBall();
+				boolean fading = ball.isFadingOut();
+				float scale = fading ? 1.0F : grow;
+				int alpha = Math.round((fading ? grow : 1.0F) * 255.0F) << 24;
 				Vec3 pos = ball.renderPos(partialTick);
 				poseStack.pushPose();
 				poseStack.translate(pos.x - camera.x, pos.y + WorldProps.Ball.RADIUS - camera.y, pos.z - camera.z);
 				poseStack.rotateDegrees(Axis.XP, Mth.lerp(partialTick, ball.rollXO, ball.rollX) * Mth.RAD_TO_DEG);
 				poseStack.rotateDegrees(Axis.ZP, Mth.lerp(partialTick, ball.rollZO, ball.rollZ) * Mth.RAD_TO_DEG);
-				poseStack.scale(grow, grow, grow);
+				poseStack.scale(scale, scale, scale);
 				int light = light(level, WorldProps.lightPos(pos));
-				collector.submitModelPart(ballBody, poseStack, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null, ball.color);
-				collector.submitModelPart(ballStripe, poseStack, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null, 0xFFFFFFFF);
+				var type = fading ? RenderTypes.entityTranslucent(BALL_TEXTURE) : RenderTypes.entityCutout(BALL_TEXTURE);
+				collector.submitModelPart(ballCube, poseStack, type, light, OverlayTexture.NO_OVERLAY, null, ball.color & 0xFFFFFF | alpha);
 				poseStack.popPose();
 			}
 		}
@@ -79,23 +85,14 @@ public final class PropRenderer {
 		return LightCoordsUtil.pack(level.getBrightness(LightLayer.BLOCK, pos), level.getBrightness(LightLayer.SKY, pos));
 	}
 
-	/** A round-ish ball (about 5 pixels) made of a few boxes, with a white stripe. */
+	/** A simple, Minecraft-style cube "ball" (5 pixels), with a darker pixel border from the texture. */
 	private static void buildBall() {
-		if (ballBody != null) {
+		if (ballCube != null) {
 			return;
 		}
 		MeshDefinition mesh = new MeshDefinition();
-		mesh.getRoot().addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0)
-				.addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F)
-				.addBox(-2.5F, -1.5F, -1.5F, 5.0F, 3.0F, 3.0F)
-				.addBox(-1.5F, -2.5F, -1.5F, 3.0F, 5.0F, 3.0F)
-				.addBox(-1.5F, -1.5F, -2.5F, 3.0F, 3.0F, 5.0F), PartPose.ZERO);
-		ballBody = LayerDefinition.create(mesh, 16, 16).bakeRoot().getChild("body");
-		MeshDefinition stripe = new MeshDefinition();
-		stripe.getRoot().addOrReplaceChild("stripe", CubeListBuilder.create().texOffs(0, 0)
-				.addBox(-2.6F, -0.5F, -1.6F, 5.2F, 1.0F, 3.2F)
-				.addBox(-1.6F, -0.5F, -2.6F, 3.2F, 1.0F, 5.2F)
-				.addBox(-2.1F, -0.5F, -2.1F, 4.2F, 1.0F, 4.2F), PartPose.ZERO);
-		ballStripe = LayerDefinition.create(stripe, 16, 16).bakeRoot().getChild("stripe");
+		mesh.getRoot().addOrReplaceChild("cube", CubeListBuilder.create().texOffs(0, 0)
+				.addBox(-2.5F, -2.5F, -2.5F, 5.0F, 5.0F, 5.0F), PartPose.ZERO);
+		ballCube = LayerDefinition.create(mesh, 20, 10).bakeRoot().getChild("cube");
 	}
 }

@@ -51,14 +51,21 @@ public final class CushionRenderer {
 		return size / (SIZE / 16.0F) * easeOutBack(progress);
 	}
 
-	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, float progress, float size, int color) {
+	/**
+	 * @param progress pop-up animation 0..1
+	 * @param alpha    1 = solid, lower while fading out
+	 */
+	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, float progress, float alpha, float size, int color) {
 		build();
 		float s = scale(progress, size);
 		poseStack.pushPose();
 		poseStack.scale(s, s, s);
-		int soft = mix(color, 0xFFFFFFFF, 0.55F); // lighter inside
-		collector.submitModelPart(base, poseStack, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null, soft);
-		collector.submitModelPart(rim, poseStack, RenderTypes.entityCutout(TEXTURE), light, OverlayTexture.NO_OVERLAY, null, color);
+		int a = Math.round(Mth.clamp(alpha, 0.0F, 1.0F) * 255.0F) << 24;
+		int soft = mix(color, 0xFFFFFFFF, 0.55F) & 0xFFFFFF | a; // lighter inside
+		int rimColor = color & 0xFFFFFF | a;
+		var type = alpha < 1.0F ? RenderTypes.entityTranslucent(TEXTURE) : RenderTypes.entityCutout(TEXTURE);
+		collector.submitModelPart(base, poseStack, type, light, OverlayTexture.NO_OVERLAY, null, soft);
+		collector.submitModelPart(rim, poseStack, type, light, OverlayTexture.NO_OVERLAY, null, rimColor);
 		poseStack.popPose();
 	}
 

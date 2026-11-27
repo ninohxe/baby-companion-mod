@@ -12,7 +12,8 @@ public enum CompanionType {
 	PIG("pig", Pose.LOAF, Pose.SPLOOT, false, 2.0F, "entity.pig.ambient", "entity.pig.ambient"),
 	SHEEP("sheep", Pose.LOAF, Pose.SPLOOT, false, 4.5F, "entity.sheep.ambient", "entity.sheep.ambient"),
 	RABBIT("rabbit", Pose.LOAF, Pose.LOAF, false, 1.0F, "entity.rabbit.ambient", "entity.rabbit.ambient"),
-	PANDA("panda", Pose.REAL, Pose.REAL, false, 0.0F, "entity.panda.ambient", "entity.panda.eat");
+	// the vanilla sitting / lying-on-back poses of the baby panda look distorted, so it gets our own poses
+	PANDA("panda", Pose.LOAF, Pose.SPLOOT, false, 2.0F, "entity.panda.ambient", "entity.panda.eat");
 
 	public enum Pose {
 		/** The vanilla model has a real pose for this. */
@@ -65,7 +66,11 @@ public enum CompanionType {
 
 	/** Where under the head the scarf sits: 0 = at the snout, 1 = at the back of the head. */
 	public float scarfDepth() {
-		return this == FOX ? 0.72F : 0.3F;
+		return switch (this) {
+			case FOX -> 0.72F;
+			case PANDA -> 0.75F;
+			default -> 0.3F;
+		};
 	}
 
 	/** Fox has a real sleeping texture with closed eyes. */

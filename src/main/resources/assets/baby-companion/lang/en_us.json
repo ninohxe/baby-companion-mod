@@ -85,5 +85,11 @@
 	"baby-companion.variant.panda.playful": "Playful",
 	"baby-companion.variant.panda.brown": "Brown",
 	"baby-companion.variant.panda.aggressive": "Aggressive",
-	"baby-companion.config.bandana.none": "The chick has no neck, so no scarf."
+	"baby-companion.config.bandana.none": "The chick has no neck, so no scarf.",
+	"baby-companion.config.props": "Extras",
+	"baby-companion.config.props.0": "Cushion + ball",
+	"baby-companion.config.props.1": "Cushion only",
+	"baby-companion.config.props.2": "Ball only",
+	"baby-companion.config.props.3": "Off",
+	"baby-companion.config.props.tooltip": "Now and then your companion pops up its own cushion or a ball. Both disappear after 30 seconds without being used."
 }

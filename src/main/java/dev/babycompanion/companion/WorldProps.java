@@ -41,6 +41,7 @@ public final class WorldProps {
 		boolean removing;
 
 		Cushion(Vec3 pos, float yaw, float size, int color, int lifetime) {
+			// lifetime: tick at which it disappears unless it is used again
 			this.pos = pos;
 			this.yaw = yaw;
 			this.size = size;
@@ -68,9 +69,13 @@ public final class WorldProps {
 			return removing;
 		}
 
-		/** Keeps it around a bit longer while it is used. */
+		public boolean isFadingOut() {
+			return removing;
+		}
+
+		/** Being used: the 30 seconds until it disappears start again. */
 		public void use() {
-			lifetime = Math.max(lifetime, age + 600);
+			lifetime = age + UNUSED_TICKS;
 		}
 	}
 
@@ -80,9 +85,12 @@ public final class WorldProps {
 		return cushion;
 	}
 
-	public static Cushion spawnCushion(Level level, Vec3 pos, float yaw, float entityWidth, int color) {
+	/** Despawns after this many ticks without being used by you or the companion. */
+	private static final int UNUSED_TICKS = 600;
+
+	public static Cushion spawnCushion(Level level, Vec3 pos, float yaw, float entityWidth) {
 		float size = Mth.clamp(entityWidth * 1.7F, 0.5F, 1.0F);
-		cushion = new Cushion(pos, yaw, size, color, 2400 + RANDOM.nextInt(2400)); // 2 - 4 minutes
+		cushion = new Cushion(pos, yaw, size, randomColor(), UNUSED_TICKS);
 		poof(level, pos, size);
 		return cushion;
 	}
@@ -92,7 +100,7 @@ public final class WorldProps {
 	// ------------------------------------------------------------------------------------------------------------
 
 	public static final class Ball {
-		public static final float RADIUS = 0.15F;
+		public static final float RADIUS = 5.0F / 32.0F; // a 5 pixel cube
 		public Vec3 pos;
 		public Vec3 posO;
 		public Vec3 vel = Vec3.ZERO;
@@ -127,6 +135,10 @@ public final class WorldProps {
 			return Mth.lerp(partialTick, growO, grow);
 		}
 
+		public boolean isFadingOut() {
+			return removing;
+		}
+
 		public void kick(Vec3 impulse) {
 			vel = vel.add(impulse);
 			idle = 0;
@@ -140,16 +152,30 @@ public final class WorldProps {
 	}
 
 	public static Ball spawnBall(Level level, Vec3 pos) {
-		DyeColor[] colors = {DyeColor.RED, DyeColor.BLUE, DyeColor.YELLOW, DyeColor.LIME, DyeColor.ORANGE, DyeColor.PINK, DyeColor.LIGHT_BLUE};
-		ball = new Ball(pos.add(0, 0.3, 0), 0xFF000000 | colors[RANDOM.nextInt(colors.length)].getTextureDiffuseColor());
+		ball = new Ball(pos.add(0, 0.3, 0), randomColor());
 		ball.vel = new Vec3((RANDOM.nextDouble() - 0.5) * 0.1, 0.25, (RANDOM.nextDouble() - 0.5) * 0.1);
 		poof(level, pos, 0.4F);
 		return ball;
 	}
 
+	private static int randomColor() {
+		DyeColor[] colors = DyeColor.values();
+		return 0xFF000000 | colors[RANDOM.nextInt(colors.length)].getTextureDiffuseColor();
+	}
+
 	// ------------------------------------------------------------------------------------------------------------
 	// ticking
 	// ------------------------------------------------------------------------------------------------------------
+
+	/** Lets the props fade out when they were switched off in the settings. */
+	public static void applySettings(boolean cushionAllowed, boolean ballAllowed) {
+		if (!cushionAllowed && cushion != null) {
+			cushion.removing = true;
+		}
+		if (!ballAllowed && ball != null) {
+			ball.removing = true;
+		}
+	}
 
 	public static void clear() {
 		cushion = null;
@@ -160,12 +186,18 @@ public final class WorldProps {
 		Cushion c = cushion;
 		if (c != null) {
 			c.age++;
+			// standing on it counts as using it, too
+			if (!c.removing && player.getBoundingBox().intersects(new AABB(c.pos.x - c.size / 2, c.pos.y, c.pos.z - c.size / 2,
+					c.pos.x + c.size / 2, c.pos.y + 0.3, c.pos.z + c.size / 2))) {
+				c.use();
+			}
 			c.growO = c.grow;
 			if (!c.removing && (c.age > c.lifetime || c.pos.distanceTo(player.position()) > 48.0)) {
 				c.removing = true;
 				poof(level, c.pos, c.size);
 			}
-			c.grow = Mth.clamp(c.grow + (c.removing ? -0.1F : 0.1F), 0.0F, 1.0F);
+			// pops up with a bounce, disappears quickly
+			c.grow = Mth.clamp(c.grow + (c.removing ? -0.1F : 0.1F), 0.0F, 1.0F); // fades out in half a second
 			if (c.removing && c.grow <= 0.0F) {
 				cushion = null;
 			}
@@ -176,11 +208,11 @@ public final class WorldProps {
 			b.age++;
 			b.idle++;
 			b.growO = b.grow;
-			if (!b.removing && (b.idle > 2400 || b.age > 6000 || b.pos.distanceTo(player.position()) > 40.0)) {
+			if (!b.removing && (b.idle > UNUSED_TICKS || b.pos.distanceTo(player.position()) > 40.0)) {
 				b.removing = true;
 				poof(level, b.pos, 0.4F);
 			}
-			b.grow = Mth.clamp(b.grow + (b.removing ? -0.15F : 0.15F), 0.0F, 1.0F);
+			b.grow = Mth.clamp(b.grow + (b.removing ? -0.1F : 0.15F), 0.0F, 1.0F);
 			if (b.removing && b.grow <= 0.0F) {
 				ball = null;
 				return;

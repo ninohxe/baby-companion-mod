@@ -244,6 +244,8 @@ public final class CompanionBrain {
 					setMode(Mode.IDLE, 20);
 				} else if (reachedSpot(spot)) {
 					stopMoving();
+					snapTo(spot);
+					velX = velZ = 0;
 					startResting(spot);
 				} else if (--modeTicks <= 0) {
 					// could not get there in time
@@ -289,9 +291,9 @@ public final class CompanionBrain {
 		int wBed = beds.isEmpty() ? 0 : sleepWeight;
 		int wCarpet = carpets.isEmpty() ? 0 : sleepWeight; // carpets are preferred over plain ground
 		int wCushion = existingCushion == null ? 0 : sleepWeight;
-		int wOwnBed = existingCushion == null && mob.onGround() && !isInFluid(mob.level()) ? 4 : 0;
+		int wOwnBed = config.ownCushion && existingCushion == null && mob.onGround() && !isInFluid(mob.level()) ? 4 : 0;
 		int wPlay = ball == null ? 0 : 35;
-		int wNewBall = ball == null && WorldProps.ball() == null ? 3 : 0;
+		int wNewBall = config.ball && ball == null && WorldProps.ball() == null ? 3 : 0;
 		int wChest = chests.isEmpty() ? 0 : 22;
 		int wWander = 22;
 		int wSitHere = 10;
@@ -467,33 +469,46 @@ public final class CompanionBrain {
 			trackProgress();
 		}
 
-		// horizontal velocity: accelerate on the ground, little control in the air
-		double control = mob.onGround() ? 0.45 : (inWater ? 0.2 : 0.08);
-		velX += (wantX - velX) * control;
-		velZ += (wantZ - velZ) * control;
-		if (!wantsToMove && mob.onGround()) {
-			velX *= 0.5;
-			velZ *= 0.5;
+		boolean hopper = mob instanceof Rabbit && !inWater;
+		if (hopper) {
+			// bunnies do not walk: they stand still on the ground and move in little hops
+			if (hopCooldown > 0) {
+				hopCooldown--;
+			}
+			if (mob.onGround()) {
+				velX *= 0.3;
+				velZ *= 0.3;
+				if (wantsToMove && hopCooldown <= 0 && (Math.abs(wantX) + Math.abs(wantZ)) > 0.01) {
+					double boost = speed > WALK_SPEED * 1.5 ? 2.4 : 2.0;
+					velX = wantX * boost;
+					velZ = wantZ * boost;
+					jump = true;
+					hopCooldown = speed > WALK_SPEED * 1.5 ? 4 : 7;
+					mob.handleEntityEvent((byte) 1); // hop animation
+				}
+			}
+		} else {
+			// horizontal velocity: accelerate on the ground, little control in the air
+			double control = mob.onGround() ? 0.45 : (inWater ? 0.2 : 0.08);
+			velX += (wantX - velX) * control;
+			velZ += (wantZ - velZ) * control;
+			if (!wantsToMove && mob.onGround()) {
+				velX *= 0.5;
+				velZ *= 0.5;
+			}
 		}
 
 		// vertical velocity
 		if (inWater) {
 			velY = Math.min(velY + 0.04, 0.12);
 		} else if (jump) {
-			velY = 0.42;
+			velY = hopper && !mob.horizontalCollision ? 0.3 : 0.42;
 		} else if (mob.onGround() && velY <= 0) {
 			velY = -0.08; // keeps onGround detection stable
 		} else {
 			velY = (velY - 0.08) * 0.98;
 		}
 
-		if (hopCooldown > 0) {
-			hopCooldown--;
-		}
-		if (mob instanceof Rabbit rabbit && wantsToMove && hopCooldown <= 0 && (Math.abs(wantX) + Math.abs(wantZ)) > 0.02) {
-			rabbit.handleEntityEvent((byte) 1); // plays the hop animation
-			hopCooldown = 12;
-		}
 
 		Vec3 before = mob.position();
 		mob.move(MoverType.SELF, new Vec3(velX, velY, velZ));
@@ -586,7 +601,18 @@ public final class CompanionBrain {
 	private boolean reachedSpot(Spot s) {
 		double dx = s.point().x - mob.getX();
 		double dz = s.point().z - mob.getZ();
-		return mob.onGround() && dx * dx + dz * dz < 0.2 && Math.abs(s.point().y - mob.getY()) < 0.3;
+		// cushions are small: only settle down when really in the middle
+		double tolerance = s.kind() == Spot.Kind.CUSHION ? 0.12 : 0.25;
+		return mob.onGround() && Math.sqrt(dx * dx + dz * dz) < tolerance && Math.abs(s.point().y - mob.getY()) < 0.3;
+	}
+
+	/** Moves the last bit to the exact middle of the spot, if nothing is in the way. */
+	private void snapTo(Spot s) {
+		Vec3 target = new Vec3(s.point().x, mob.getY(), s.point().z);
+		AABB box = mob.getBoundingBox().move(target.subtract(mob.position()));
+		if (mob.level().noCollision(mob, box)) {
+			mob.setPos(target.x, target.y, target.z);
+		}
 	}
 
 	private boolean spotStillValid(Spot s) {
@@ -815,10 +841,7 @@ public final class CompanionBrain {
 	// ------------------------------------------------------------------------------------------------------------
 
 	private void spawnOwnCushion() {
-		CompanionConfig config = CompanionConfig.get();
-		net.minecraft.world.item.DyeColor dye = CompanionManager.collarColor(config);
-		int color = dye != null ? 0xFF000000 | dye.getTextureDiffuseColor() : 0xFFC9A27E;
-		WorldProps.spawnCushion(mob.level(), new Vec3(mob.getX(), Math.floor(mob.getY() + 0.01), mob.getZ()), mob.yBodyRot, mob.getBbWidth(), color);
+		WorldProps.spawnCushion(mob.level(), new Vec3(mob.getX(), Math.floor(mob.getY() + 0.01), mob.getZ()), mob.yBodyRot, mob.getBbWidth());
 	}
 
 	private static Spot cushionSpot(WorldProps.Cushion cushion) {
