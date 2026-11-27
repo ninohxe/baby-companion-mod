@@ -318,6 +318,28 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("after_follow");
 			log("distance after following 10s: " + String.format("%.1f", followDistance));
 
+			// ---------------------------------------------------------------- the bunny hops instead of sliding
+			context.runOnClient(mc -> {
+				CompanionConfig.get().mob = "rabbit";
+				CompanionManager.markDirty();
+			});
+			context.waitTicks(5);
+			sp.getServer().runCommand("tp @p %d %d %d".formatted(x + 12, y, z));
+			context.waitTicks(2);
+			double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+			for (int t = 0; t < 40; t++) {
+				context.waitTick();
+				double my = context.computeOnClient(mc -> CompanionManager.entity().getY());
+				minY = Math.min(minY, my);
+				maxY = Math.max(maxY, my);
+			}
+			log("bunny hop height while following: " + String.format("%.2f", maxY - minY) + " " + describe(context));
+			context.runOnClient(mc -> {
+				CompanionConfig.get().mob = "cat";
+				CompanionManager.markDirty();
+			});
+			context.waitTicks(5);
+
 			// ---------------------------------------------------------------- teleport
 			sp.getServer().runCommand("tp @p %d %d %d".formatted(x + 200, y + 40, z));
 			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:stone".formatted(x + 195, y + 39, z - 5, x + 205, y + 39, z + 5));
