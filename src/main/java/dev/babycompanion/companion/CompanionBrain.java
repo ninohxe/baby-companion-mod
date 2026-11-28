@@ -29,7 +29,9 @@ import java.util.List;
  */
 public final class CompanionBrain {
 	private enum Mode {
-		IDLE, WANDER, GOTO_SPOT, RESTING, FOLLOW, HELD, PLAY
+		IDLE, WANDER, GOTO_SPOT, RESTING, FOLLOW, HELD, PLAY,
+		/** Carries the ball back to you. */
+		FETCH
 	}
 
 	/** What happens while you carry the companion. */
@@ -78,6 +80,11 @@ public final class CompanionBrain {
 	/** Ticks spent in the current resting pose (for falling asleep and changing poses). */
 	private int poseTicks;
 	private int kickCooldown;
+	/** After bringing the ball back: sit for a moment, then go on as usual. */
+	private boolean restingAfterFetch;
+
+	/** Chance that the companion brings the ball back to you instead of nudging it away. */
+	public static float fetchChance = 0.05F;
 
 	/** Blend between standing and the current sit / lie pose, for our own poses. */
 	private float poseAmount;
@@ -203,6 +210,9 @@ public final class CompanionBrain {
 		updateMode(player, config, distance);
 		boolean moving = runMovement();
 		updateRotation(player, moving);
+		if (mode == Mode.FETCH && WorldProps.ball() != null && WorldProps.ball().isCarried()) {
+			holdBallInMouth(WorldProps.ball());
+		}
 		ambientSounds(player, config);
 	}
 
@@ -210,7 +220,7 @@ public final class CompanionBrain {
 		int wander = config.wanderRadius;
 		boolean tooFar = distance > wander + 0.5;
 
-		if (mode != Mode.FOLLOW && tooFar) {
+		if (mode != Mode.FOLLOW && mode != Mode.FETCH && tooFar) {
 			setMode(Mode.FOLLOW, 0);
 		}
 
@@ -269,10 +279,13 @@ public final class CompanionBrain {
 				if (--modeTicks <= 0 || spotGone || !mob.onGround() && mob.getDeltaMovement().y < -0.1) {
 					setPose(CompanionPoses.Kind.STAND);
 					lastSpot = spot;
-					setMode(Mode.IDLE, 40 + random.nextInt(80));
+					// after bringing the ball the 5 second break is over: back to the normal rhythm
+					setMode(Mode.IDLE, restingAfterFetch ? 10 : 40 + random.nextInt(80));
+					restingAfterFetch = false;
 				}
 			}
 			case PLAY -> tickPlay(player, config);
+			case FETCH -> tickFetch(player);
 			case HELD -> {
 			}
 		}
@@ -408,6 +421,9 @@ public final class CompanionBrain {
 	// ------------------------------------------------------------------------------------------------------------
 
 	private void setMode(Mode newMode, int ticks) {
+		if (mode == Mode.FETCH && newMode != Mode.FETCH) {
+			dropBall(); // e.g. teleported or picked up while carrying it
+		}
 		if (newMode != Mode.RESTING && pose != CompanionPoses.Kind.STAND) {
 			setPose(CompanionPoses.Kind.STAND);
 		}
@@ -735,6 +751,9 @@ public final class CompanionBrain {
 	}
 
 	public void pickUp(Player player) {
+		if (mode == Mode.FETCH) {
+			dropBall();
+		}
 		stopMoving();
 		setPose(CompanionPoses.Kind.STAND);
 		heldStyle = random.nextBoolean() ? HeldStyle.CUDDLE : HeldStyle.LIFT;
@@ -860,6 +879,13 @@ public final class CompanionBrain {
 		double dz = ball.pos.z - mob.getZ();
 		double dist = Math.sqrt(dx * dx + dz * dz);
 		if (dist < 0.55 + mob.getBbWidth() / 2 && Math.abs(ball.pos.y - mob.getY()) < 0.8) {
+			if (kickCooldown <= 0 && random.nextFloat() < fetchChance) {
+				// sometimes it picks the ball up and brings it to you
+				ball.setCarried(true);
+				stopMoving();
+				setMode(Mode.FETCH, 400);
+				return;
+			}
 			if (kickCooldown <= 0) {
 				// nudge the ball, roughly away from us, sometimes with a little hop
 				Vec3 dir = new Vec3(dx, 0.0, dz).normalize();
@@ -875,6 +901,63 @@ public final class CompanionBrain {
 		} else {
 			setMoveTarget(ball.pos, 0);
 		}
+	}
+
+	/** Carrying the ball in its mouth to you; then sits down and puts the ball in front of itself. */
+	private void tickFetch(Player player) {
+		WorldProps.Ball ball = WorldProps.ball();
+		if (ball == null || !ball.isCarried() || ball.isFadingOut() || --modeTicks <= 0) {
+			stopMoving();
+			setMode(Mode.IDLE, 20);
+			return;
+		}
+		double dx = player.getX() - mob.getX();
+		double dz = player.getZ() - mob.getZ();
+		double dist = Math.sqrt(dx * dx + dz * dz);
+		if (dist < 1.4 + mob.getBbWidth() / 2 && mob.onGround() && Math.abs(player.getY() - mob.getY()) < 1.5) {
+			// arrived: face you, sit down and put the ball down in front
+			stopMoving();
+			float toPlayer = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+			mob.setYRot(toPlayer);
+			mob.yBodyRot = toPlayer;
+			mob.setYHeadRot(toPlayer);
+			dropBall();
+			startResting(new Spot(Spot.Kind.GROUND, mob.blockPosition(), mob.position()), CompanionPoses.Kind.SIT);
+			modeTicks = 100; // 5 seconds
+			restingAfterFetch = true;
+			lookAtPlayerTicks = 100;
+			kickCooldown = 0;
+			return;
+		}
+		speed = WALK_SPEED * 1.5; // proud little trot
+		setMoveTarget(player.position(), 1);
+	}
+
+	/** Moves the carried ball to the front of the head. */
+	private void holdBallInMouth(WorldProps.Ball ball) {
+		float yaw = mob.getYHeadRot() * Mth.DEG_TO_RAD;
+		double reach = mob.getBbWidth() / 2.0 + 0.12;
+		Vec3 mouth = new Vec3(mob.getX() - Mth.sin(yaw) * reach, mob.getY() + mob.getBbHeight() * 0.35, mob.getZ() + Mth.cos(yaw) * reach);
+		ball.holdAt(mouth);
+	}
+
+	/** Puts a carried ball down in front of the companion. */
+	private void dropBall() {
+		WorldProps.Ball ball = WorldProps.ball();
+		if (ball == null || !ball.isCarried()) {
+			return;
+		}
+		float yaw = mob.yBodyRot * Mth.DEG_TO_RAD;
+		double reach = mob.getBbWidth() / 2.0 + 0.25;
+		Vec3 front = new Vec3(mob.getX() - Mth.sin(yaw) * reach, mob.getY() + 0.05, mob.getZ() + Mth.cos(yaw) * reach);
+		ball.holdAt(front);
+		ball.setCarried(false);
+		ball.vel = Vec3.ZERO;
+	}
+
+	/** Only for the in-game tests. */
+	public String debugMode() {
+		return mode.name();
 	}
 
 	// ------------------------------------------------------------------------------------------------------------

@@ -72,7 +72,7 @@ public final class PetHandler {
 	public static boolean tryKickBall(Minecraft minecraft) {
 		WorldProps.Ball ball = WorldProps.ball();
 		LocalPlayer player = minecraft.player;
-		if (ball == null || player == null || !isAimingAt(minecraft, player, ball.box().inflate(0.1))) {
+		if (ball == null || player == null || ball.isCarried() || !isAimingAt(minecraft, player, ball.box().inflate(0.1))) {
 			return false;
 		}
 		Vec3 look = player.getViewVector(1.0F);

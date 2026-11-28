@@ -139,7 +139,30 @@ public final class WorldProps {
 			return removing;
 		}
 
+		private boolean carried;
+
+		/** Carried in the companion's mouth: no physics, follows the companion. */
+		public boolean isCarried() {
+			return carried;
+		}
+
+		public void setCarried(boolean value) {
+			carried = value;
+			idle = 0;
+		}
+
+		/** Moves the ball (keeps the old position for smooth movement between ticks). */
+		public void holdAt(Vec3 p) {
+			posO = pos;
+			pos = p;
+			rollXO = rollX;
+			rollZO = rollZ;
+		}
+
 		public void kick(Vec3 impulse) {
+			if (carried) {
+				return; // the companion has it
+			}
 			vel = vel.add(impulse);
 			idle = 0;
 		}
@@ -222,6 +245,11 @@ public final class WorldProps {
 	}
 
 	private static void tickBall(Level level, Player player, Ball b) {
+		if (b.carried) {
+			b.idle = 0; // the companion moves it
+			b.vel = Vec3.ZERO;
+			return;
+		}
 		b.posO = b.pos;
 		b.rollXO = b.rollX;
 		b.rollZO = b.rollZ;

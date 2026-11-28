@@ -196,6 +196,30 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("ball_play");
 			String ballState = context.computeOnClient(mc -> WorldProps.ball() == null ? "no ball" : "ball at " + WorldProps.ball().pos);
 			log("ball: " + ballState + ", companion " + describe(context));
+			// fetch: with the chance forced to 100 % it brings the ball back, sits and puts it down
+			context.runOnClient(mc -> {
+				CompanionBrain.fetchChance = 1.0F;
+				CompanionManager.brain().placeAt(mc.player.getX() + 4.0, mc.player.getY(), mc.player.getZ() + 3.0);
+				CompanionManager.brain().debugPlayWithBall();
+			});
+			int fetched = context.waitFor(mc -> CompanionManager.brain().debugMode().equals("FETCH"), 200);
+			context.waitTicks(10);
+			context.takeScreenshot("ball_fetching");
+			context.waitFor(mc -> CompanionManager.brain().debugMode().equals("RESTING"), 400);
+			context.waitTicks(10);
+			context.takeScreenshot("ball_brought_back");
+			String fetchResult = context.computeOnClient(mc -> {
+				Mob mob = CompanionManager.entity();
+				WorldProps.Ball ball = WorldProps.ball();
+				return "after " + fetched + " ticks, companion " + String.format("%.1f", mob.distanceTo(mc.player)) + " from player, ball "
+						+ (ball == null ? "gone" : String.format("%.2f", ball.pos.distanceTo(mob.position())) + " in front, carried=" + ball.isCarried())
+						+ ", state " + CompanionManager.brain().debugState();
+			});
+			log("fetch: " + fetchResult);
+			context.waitTicks(110);
+			log("after the 5 s break: " + describe(context));
+			context.runOnClient(mc -> CompanionBrain.fetchChance = 0.05F);
+
 			// kick it with a left click
 			context.runOnClient(mc -> {
 				WorldProps.Ball ball = WorldProps.ball();

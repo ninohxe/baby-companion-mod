@@ -5,7 +5,7 @@ Client-side Fabric mod for **Minecraft 26.3**: a little baby animal keeps you co
 ## Features
 - 8 baby animals (kitten, puppy, fox kit, chick, piglet, lamb, bunny, panda cub), each with all its vanilla looks (cat and wolf variants, fox and rabbit types, sheep colours, pig/chicken climates, panda genes — without the sneezing one). Resource pack textures are used automatically.
 - Roams freely around you with real block collision and vanilla path finding
-- Sits on chests, sleeps on beds, loves carpets and cushions/pillows from furniture mods; rarely pops up its own little cushion bed (stays in the world for a few minutes) or a ball to play with — left-click or walk into the ball to kick it
+- Sits on chests, sleeps on beds, loves carpets and cushions/pillows from furniture mods; rarely pops up its own little cushion bed (stays in the world for a few minutes) or a ball to play with — left-click or walk into the ball to kick it. Sometimes (5 %) it brings the ball back to you, sits down and puts it in front of itself
 - Own resting poses: loaf (legs tucked) and sploot (belly down, legs stretched) with slow breathing; switches between sitting and lying; closes its eyes when sleeping (eyes are found in the texture, so variants and resource packs work)
 - Follows you, sprints when you are far, teleports when you are very far
 - Right-click: pet it (hearts, squish). Shift + right-click: pick it up (cuddle in your arms or lift it up high), shift + right-click again to put it down (can be switched off)
