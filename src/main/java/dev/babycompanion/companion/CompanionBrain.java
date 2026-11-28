@@ -815,15 +815,12 @@ public final class CompanionBrain {
 		Vec3 forward = new Vec3(-Mth.sin(rad), 0.0, Mth.cos(rad));
 		Vec3 right = new Vec3(-Mth.cos(rad), 0.0, -Mth.sin(rad));
 		Vec3 eye = player.getEyePosition(partialTick);
-		float t = heldTicks + partialTick;
 		if (heldStyle == HeldStyle.LIFT) {
 			// lifted up proudly next to you
-			double bob = Mth.sin(t * 0.2F) * 0.04;
-			return eye.add(forward.scale(1.0)).add(right.scale(0.5)).add(0.0, -0.42 + bob, 0.0);
+			return eye.add(forward.scale(1.0)).add(right.scale(0.5)).add(0.0, -0.42, 0.0);
 		}
 		// cuddled in your arm
-		double breathe = Mth.sin(t * 0.1F) * 0.015;
-		return eye.add(forward.scale(0.9)).add(right.scale(0.45)).add(0.0, -0.72 + breathe, 0.0);
+		return eye.add(forward.scale(0.9)).add(right.scale(0.45)).add(0.0, -0.72, 0.0);
 	}
 
 	/** Turned towards your face, so it looks at you. */
@@ -832,7 +829,7 @@ public final class CompanionBrain {
 		Vec3 eye = player.getEyePosition(partialTick);
 		float toPlayer = (float) (Mth.atan2(eye.z - pos.z, eye.x - pos.x) * Mth.RAD_TO_DEG) - 90.0F;
 		float t = heldTicks + partialTick;
-		float wiggle = heldStyle == HeldStyle.CUDDLE ? Mth.sin(t * 0.09F) * 8.0F : Mth.sin(t * 0.07F) * 14.0F;
+		float wiggle = heldStyle == HeldStyle.CUDDLE ? Mth.sin(t * 0.06F) * 4.0F : Mth.sin(t * 0.05F) * 6.0F;
 		return toPlayer + wiggle;
 	}
 

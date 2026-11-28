@@ -235,6 +235,15 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.getInput().lookAt(0.0F, 0.0F);
 			context.waitTicks(40);
 			context.takeScreenshot("held_first_person_" + CompanionManager.brain().heldStyle());
+			// walk forward while carrying: it must not "run" in your arms
+			context.getInput().holdKey(options -> options.keyUp);
+			float maxWalk = 0.0F;
+			for (int t = 0; t < 20; t++) {
+				context.waitTick();
+				maxWalk = Math.max(maxWalk, context.computeOnClient(mc -> CompanionManager.entity().walkAnimation.speed()));
+			}
+			context.getInput().releaseKey(options -> options.keyUp);
+			log("walk animation while carried and walking: " + maxWalk);
 			context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
 			context.waitTicks(10);
 			context.takeScreenshot("held_third_person");

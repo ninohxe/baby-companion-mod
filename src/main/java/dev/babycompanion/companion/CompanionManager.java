@@ -94,6 +94,10 @@ public final class CompanionManager {
 
 		Mob mob = brain.mob();
 		mob.commonTick(); // old position/rotation for interpolation + tickCount, like ClientLevel does
+		if (brain.isHeld()) {
+			// in your arms it counts as standing: no flapping, no falling animations
+			mob.setOnGround(true);
+		}
 		float oldHeadRot = mob.getYHeadRot();
 		if (!frozen) {
 			brain.tick(player, config);
@@ -111,6 +115,8 @@ public final class CompanionManager {
 		WorldProps.applySettings(config.ownCushion, config.ball);
 		WorldProps.tick(currentLevel, player);
 		if (brain.isHeld()) {
+			// vanilla animates walking from the change in position: you walking would make it "run" in your arms
+			mob.walkAnimation.stop();
 			// vanilla turns the body towards the walking direction, but in your arms it should keep its pose
 			float yaw = brain.heldYaw(player, 1.0F);
 			mob.yBodyRot = yaw;
