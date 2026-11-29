@@ -108,7 +108,8 @@ public final class PropRenderer {
 			FormattedCharSequence text = z.big ? BIG_Z : SMALL_Z;
 			poseStack.pushPose();
 			poseStack.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
-			poseStack.mulPose(cameraState.orientation);
+			poseStack.rotateDegrees(Axis.YP, 180.0F - cameraState.yRot);
+			poseStack.rotateDegrees(Axis.XP, -cameraState.xRot);
 			poseStack.scale(s, -s, s);
 			int light = light(level, BlockPos.containing(pos));
 			collector.submitText(poseStack, -font.width(text) / 2.0F, -4.0F, text, false, Font.DisplayMode.NORMAL, light,
