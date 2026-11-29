@@ -301,6 +301,9 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				CompanionManager.markDirty();
 			});
 			context.waitTicks(5);
+			// carrying it around moved the player: back to the start
+			sp.getServer().runCommand("tp @p %s %d %s 0 45".formatted(x + 0.5, y, z + 0.5));
+			context.waitTicks(3);
 			CompanionManager.setFrozen(true);
 			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 1.6));
 			context.getInput().lookAt(0.0F, 45.0F);

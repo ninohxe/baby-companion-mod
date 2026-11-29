@@ -75,6 +75,9 @@ public final class SleepZs {
 
 	/** Called every tick while the companion sleeps, with the point above its head. */
 	public static void sleeping(Vec3 head) {
+		if (ZS.isEmpty()) {
+			cooldown = Math.min(cooldown, 6); // the first z comes quickly
+		}
 		if (--cooldown > 0) {
 			return;
 		}
