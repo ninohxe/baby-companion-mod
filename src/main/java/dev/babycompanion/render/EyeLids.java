@@ -47,12 +47,12 @@ public final class EyeLids {
 		CACHE.clear();
 	}
 
-	public static @Nullable Lids get(Identifier texture, ModelPart.Cube head) {
-		String key = texture + "|" + head.minX + "," + head.minY + "," + head.minZ + "," + head.maxX + "," + head.maxY;
-		return CACHE.computeIfAbsent(key, k -> Optional.ofNullable(compute(texture, head))).orElse(null);
+	public static @Nullable Lids get(Identifier texture, ModelPart.Cube head, boolean vanilla) {
+		String key = (vanilla ? "vanilla:" : "") + texture + "|" + head.minX + "," + head.minY + "," + head.minZ + "," + head.maxX + "," + head.maxY;
+		return CACHE.computeIfAbsent(key, k -> Optional.ofNullable(compute(texture, head, vanilla))).orElse(null);
 	}
 
-	private static @Nullable Lids compute(Identifier texture, ModelPart.Cube head) {
+	private static @Nullable Lids compute(Identifier texture, ModelPart.Cube head, boolean vanilla) {
 		// the face is the polygon furthest to the front (cubes can be slightly inflated, so compare loosely)
 		ModelPart.Polygon front = null;
 		for (ModelPart.Polygon polygon : head.polygons) {
@@ -69,6 +69,14 @@ public final class EyeLids {
 		if (front == null) {
 			lastDescription = "no front face";
 			return null;
+		}
+		if (vanilla) {
+			NativeImage vanillaImage = VanillaTextures.readVanilla(texture);
+			if (vanillaImage != null) {
+				try (vanillaImage) {
+					return detect(vanillaImage, front, head);
+				}
+			}
 		}
 		Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(texture);
 		if (resource.isEmpty()) {

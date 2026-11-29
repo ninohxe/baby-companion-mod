@@ -2,7 +2,12 @@ package dev.babycompanion.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.babycompanion.companion.SleepZs;
 import dev.babycompanion.companion.WorldProps;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -38,7 +43,7 @@ public final class PropRenderer {
 		}
 		WorldProps.Cushion cushion = WorldProps.cushion();
 		WorldProps.Ball ball = WorldProps.ball();
-		if (cushion == null && ball == null) {
+		if (cushion == null && ball == null && SleepZs.all().isEmpty()) {
 			return;
 		}
 		float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -78,6 +83,37 @@ public final class PropRenderer {
 				collector.submitModelPart(ballCube, poseStack, type, light, OverlayTexture.NO_OVERLAY, null, ball.color & 0xFFFFFF | alpha);
 				poseStack.popPose();
 			}
+		}
+
+		if (!SleepZs.all().isEmpty()) {
+			submitZs(level, context.levelState().cameraRenderState, camera, poseStack, collector, partialTick);
+		}
+	}
+
+	private static final FormattedCharSequence BIG_Z = Component.literal("Z").getVisualOrderText();
+	private static final FormattedCharSequence SMALL_Z = Component.literal("z").getVisualOrderText();
+
+	/** The sleeping "z z z": always facing the camera, like name tags. */
+	private static void submitZs(ClientLevel level, CameraRenderState cameraState, Vec3 camera, PoseStack poseStack, SubmitNodeCollector collector,
+			float partialTick) {
+		Font font = Minecraft.getInstance().font;
+		for (SleepZs.Z z : SleepZs.all()) {
+			float alpha = z.alpha(partialTick);
+			int a = Math.round(alpha * 255.0F);
+			if (a < 8) {
+				continue; // fully transparent text would be discarded anyway
+			}
+			Vec3 pos = z.position(partialTick);
+			float s = 0.025F * z.scale(partialTick);
+			FormattedCharSequence text = z.big ? BIG_Z : SMALL_Z;
+			poseStack.pushPose();
+			poseStack.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
+			poseStack.mulPose(cameraState.orientation);
+			poseStack.scale(s, -s, s);
+			int light = light(level, BlockPos.containing(pos));
+			collector.submitText(poseStack, -font.width(text) / 2.0F, -4.0F, text, false, Font.DisplayMode.NORMAL, light,
+					a << 24 | 0xE6ECFF, 0, 0);
+			poseStack.popPose();
 		}
 	}
 

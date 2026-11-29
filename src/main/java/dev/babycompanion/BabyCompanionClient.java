@@ -4,7 +4,9 @@ import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.PetHandler;
 import dev.babycompanion.config.CompanionConfig;
 import dev.babycompanion.render.AccessoryLayer;
+import dev.babycompanion.render.EmfCompat;
 import dev.babycompanion.render.EyeLids;
+import dev.babycompanion.render.VanillaTextures;
 import dev.babycompanion.render.PropRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -31,6 +33,10 @@ public final class BabyCompanionClient implements ClientModInitializer {
 
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register(AccessoryLayer::register);
 		LevelRenderEvents.COLLECT_SUBMITS.register(PropRenderer::collectSubmits);
-		InvalidateRenderStateCallback.EVENT.register(EyeLids::clearCache);
+		InvalidateRenderStateCallback.EVENT.register(() -> {
+			EyeLids.clearCache();
+			VanillaTextures.clear();
+		});
+		EmfCompat.register();
 	}
 }

@@ -164,6 +164,18 @@ public final class CompanionConfigScreen extends Screen {
 		propsButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.props.tooltip")));
 		addRenderableWidget(propsButton);
 
+		// below the preview: original Minecraft look or the look from resource packs (Fresh Animations, ...)
+		CycleButton<Boolean> look = CycleButton.builder((Boolean v) -> Component.translatable(v ? "baby-companion.config.look.vanilla"
+						: "baby-companion.config.look.packs"), working.vanillaLook)
+				.withValues(true, false)
+				.create(columnX() - 12 - PREVIEW_SIZE, TOP + 6 * ROW, PREVIEW_SIZE, 20, Component.translatable("baby-companion.config.look"),
+						(b, v) -> {
+							working.vanillaLook = v;
+							previewDirty = true;
+						});
+		look.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.look.tooltip")));
+		addRenderableWidget(look);
+
 		int buttonsY = this.height - 28;
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> saveAndClose())
 				.pos(this.width / 2 - 154, buttonsY).size(150, 20).build());
@@ -320,7 +332,7 @@ public final class CompanionConfigScreen extends Screen {
 		int x0 = columnX() - 12 - PREVIEW_SIZE;
 		int y0 = TOP;
 		int x1 = x0 + PREVIEW_SIZE;
-		int y1 = Math.min(y0 + 6 * ROW + 20, this.height - 46);
+		int y1 = Math.min(y0 + 5 * ROW + 20, this.height - 46);
 		graphics.fill(x0, y0, x1, y1, 0x66000000);
 
 		updatePreview();

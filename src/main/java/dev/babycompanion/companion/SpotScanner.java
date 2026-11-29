@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.ChestBlock;
@@ -72,7 +73,12 @@ public final class SpotScanner {
 		}
 	}
 
-	private static Spot.Kind classify(Level level, BlockPos pos, BlockState state) {
+	/** Beds, chests, carpets and cushions: places the companion likes to rest on, so it may walk onto them. */
+	public static boolean isRestSpot(BlockGetter level, BlockPos pos, BlockState state) {
+		return classify(level, pos, state) != null;
+	}
+
+	private static Spot.Kind classify(BlockGetter level, BlockPos pos, BlockState state) {
 		if (state.is(BlockTags.BEDS)) {
 			return Spot.Kind.BED;
 		}

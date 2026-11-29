@@ -83,6 +83,14 @@ public final class CompanionBrain {
 	/** After bringing the ball back: sit for a moment, then go on as usual. */
 	private boolean restingAfterFetch;
 
+	/** Where to swim to when in water (nearest land towards the goal), refreshed once a second. */
+	private Vec3 shore;
+	private int shoreCooldown;
+	/** The current lie-down on a bed / cushion was already turned into a proper sleep. */
+	private boolean sleepStarted;
+	/** After bumping into an awkward block: use the path finder even close to the goal for a moment. */
+	private int forcePath;
+
 	/** Chance that the companion brings the ball back to you instead of nudging it away. */
 	public static float fetchChance = 0.05F;
 
@@ -123,6 +131,20 @@ public final class CompanionBrain {
 		spawnOwnCushion();
 		startResting(cushionSpot(WorldProps.cushion()), CompanionPoses.Kind.LIE);
 		modeTicks = 100000;
+	}
+
+	/** Only for the in-game tests: lie down on the cushion with a short rest, which should turn into a long nap. */
+	public void debugNapOnCushion() {
+		debugRestOnCushion();
+		modeTicks = 80;
+	}
+
+	public int debugModeTicks() {
+		return modeTicks;
+	}
+
+	public boolean debugInWater() {
+		return isInFluid(mob.level());
 	}
 
 	/** Only for the in-game tests: pop up a ball and play with it. */
@@ -270,15 +292,25 @@ public final class CompanionBrain {
 				if (spot != null && spot.kind() == Spot.Kind.CUSHION && WorldProps.cushion() != null) {
 					WorldProps.cushion().use();
 				}
-				// a bit of variety: now and then change between sitting and lying
-				if (poseTicks > 200 && pose != CompanionPoses.Kind.STAND && random.nextInt(260) == 0 && spot != null
+				boolean sleepSpot = spot != null && (spot.kind() == Spot.Kind.BED || spot.kind() == Spot.Kind.CUSHION);
+				if (sleepSpot && pose == CompanionPoses.Kind.LIE && !sleepStarted) {
+					// lying down on a bed or cushion means a proper nap: 30 seconds to a minute
+					sleepStarted = true;
+					modeTicks = Math.max(modeTicks, 600 + random.nextInt(600));
+				}
+				// a bit of variety: now and then change between sitting and lying (not while sleeping)
+				if (!sleepStarted && poseTicks > 200 && pose != CompanionPoses.Kind.STAND && random.nextInt(260) == 0 && spot != null
 						&& spot.kind() != Spot.Kind.CHEST) {
 					setPose(pose == CompanionPoses.Kind.LIE ? CompanionPoses.Kind.SIT : CompanionPoses.Kind.LIE);
+				}
+				if (isSleeping()) {
+					SleepZs.sleeping(headTop());
 				}
 				boolean spotGone = spot != null && !spotStillValid(spot);
 				if (--modeTicks <= 0 || spotGone || !mob.onGround() && mob.getDeltaMovement().y < -0.1) {
 					setPose(CompanionPoses.Kind.STAND);
 					lastSpot = spot;
+					sleepStarted = false;
 					// after bringing the ball the 5 second break is over: back to the normal rhythm
 					setMode(Mode.IDLE, restingAfterFetch ? 10 : 40 + random.nextInt(80));
 					restingAfterFetch = false;
@@ -401,6 +433,7 @@ public final class CompanionBrain {
 
 	private void startResting(Spot restSpot, CompanionPoses.Kind forced) {
 		spot = restSpot;
+		sleepStarted = false;
 		CompanionPoses.Kind kind = forced != null ? forced : switch (restSpot.kind()) {
 			case BED -> random.nextInt(4) == 0 ? CompanionPoses.Kind.SIT : CompanionPoses.Kind.LIE;
 			case CHEST -> CompanionPoses.Kind.SIT;
@@ -464,12 +497,17 @@ public final class CompanionBrain {
 	private boolean runMovement() {
 		Level level = mob.level();
 		boolean inWater = isInFluid(level);
-		boolean wantsToMove = moveTarget != null && pose == CompanionPoses.Kind.STAND;
+		if (inWater && pose != CompanionPoses.Kind.STAND) {
+			setPose(CompanionPoses.Kind.STAND);
+		}
+		// in water: no path finding, just swim to the nearest bit of land (towards the goal) and climb out
+		Vec3 swimTo = inWater ? shoreTarget(level) : null;
+		boolean wantsToMove = swimTo != null || moveTarget != null && pose == CompanionPoses.Kind.STAND;
 		double wantX = 0, wantZ = 0;
 		boolean jump = false;
 
 		if (wantsToMove) {
-			Vec3 waypoint = nextWaypoint(level);
+			Vec3 waypoint = swimTo != null ? swimTo : nextWaypoint(level);
 			double dx = waypoint.x - mob.getX();
 			double dz = waypoint.z - mob.getZ();
 			double horizontal = Math.sqrt(dx * dx + dz * dz);
@@ -481,6 +519,13 @@ public final class CompanionBrain {
 			double dy = waypoint.y - mob.getY();
 			if (mob.onGround() && (mob.horizontalCollision && horizontal > 0.1 || dy > 0.6 && horizontal < 1.6)) {
 				jump = true;
+				if (swimTo == null && horizontal > 0.1 && blockedByAwkward(level, dx / horizontal, dz / horizontal)) {
+					// bumped into a shelf, anvil, workstation, ...: do not climb it, find a way around instead
+					jump = false;
+					path = null;
+					repathCooldown = 0;
+					forcePath = 20;
+				}
 			}
 			trackProgress();
 		}
@@ -515,7 +560,9 @@ public final class CompanionBrain {
 		}
 
 		// vertical velocity
-		if (inWater) {
+		if (inWater && mob.horizontalCollision && wantsToMove) {
+			velY = 0.42; // climb out onto the bank
+		} else if (inWater) {
 			velY = Math.min(velY + 0.04, 0.12);
 		} else if (jump) {
 			velY = hopper && !mob.horizontalCollision ? 0.3 : 0.42;
@@ -539,12 +586,63 @@ public final class CompanionBrain {
 		return moved.x * moved.x + moved.z * moved.z > 1.0E-4;
 	}
 
+	/** Nearest standable land block around the companion, preferring the direction of its goal. Cheap: once a second. */
+	private Vec3 shoreTarget(Level level) {
+		if (--shoreCooldown > 0 && shore != null) {
+			return shore;
+		}
+		shoreCooldown = 20;
+		Vec3 goal = moveTarget;
+		BlockPos base = mob.blockPosition();
+		Vec3 best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (int dx = -6; dx <= 6; dx++) {
+			for (int dz = -6; dz <= 6; dz++) {
+				for (int dy = -1; dy <= 2; dy++) {
+					BlockPos feet = base.offset(dx, dy, dz);
+					if (!level.getFluidState(feet).isEmpty() || !isStandable(level, feet)) {
+						continue;
+					}
+					Vec3 p = new Vec3(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+					double score = p.distanceTo(mob.position()) + (goal != null ? 0.5 * p.distanceTo(goal) : 0.0);
+					if (score < bestScore) {
+						bestScore = score;
+						best = p;
+					}
+				}
+			}
+		}
+		// nothing near: swim towards the goal (or the player via follow) anyway
+		shore = best != null ? best : goal;
+		return shore;
+	}
+
+	/** Is there a block to walk around right in front (in walking direction), at feet height? */
+	private boolean blockedByAwkward(Level level, double dirX, double dirZ) {
+		double reach = mob.getBbWidth() * 0.5 + 0.3;
+		BlockPos ahead = BlockPos.containing(mob.getX() + dirX * reach, mob.getY() + 0.2, mob.getZ() + dirZ * reach);
+		if (spot != null && ahead.equals(spot.block())) {
+			return false; // that is where it wants to sit
+		}
+		return AwkwardBlocks.isAwkward(level, ahead);
+	}
+
+	/** Point above the head, where the z's start. */
+	private Vec3 headTop() {
+		float yaw = mob.getYHeadRot() * Mth.DEG_TO_RAD;
+		double forward = mob.getBbWidth() * 0.35;
+		return new Vec3(mob.getX() - Mth.sin(yaw) * forward, mob.getY() + mob.getBbHeight() * 0.8, mob.getZ() + Mth.cos(yaw) * forward);
+	}
+
 	/** Returns the point the companion should walk to right now (next path node or the final target). */
 	private Vec3 nextWaypoint(Level level) {
 		Vec3 target = moveTarget;
 		double directDistance = target.distanceTo(mob.position());
 		// close by and nothing in between: just go straight there (also handles hopping onto chests / beds)
-		if (directDistance < 2.2) {
+		if (forcePath > 0) {
+			forcePath--;
+		}
+		if (directDistance < 2.2 && forcePath <= 0) {
 			return target;
 		}
 

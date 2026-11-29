@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
  * @param hat         the hat item to draw, or null
  * @param faceAccessory hat sits on the face (glasses) instead of on top of the head
  * @param heldPosition smooth position while carried, or null
+ * @param vanillaLook  draw with the original Minecraft textures (ignore resource packs)
  */
 public record CompanionRenderData(
 		CompanionType type,
@@ -41,7 +42,8 @@ public record CompanionRenderData(
 		boolean eyesClosed,
 		@Nullable ItemStackRenderState hat,
 		boolean faceAccessory,
-		@Nullable Vec3 heldPosition
+		@Nullable Vec3 heldPosition,
+		boolean vanillaLook
 ) {
 	public static final RenderStateDataKey<CompanionRenderData> KEY = RenderStateDataKey.create(() -> "baby-companion data");
 
@@ -78,7 +80,7 @@ public record CompanionRenderData(
 		}
 
 		if (!live) {
-			return new CompanionRenderData(type, 0.0F, bandana, cushionColor, null, 0.0F, 0.0F, false, hat, Hats.isFaceAccessory(config.hat), null);
+			return new CompanionRenderData(type, 0.0F, bandana, cushionColor, null, 0.0F, 0.0F, false, hat, Hats.isFaceAccessory(config.hat), null, config.vanillaLook);
 		}
 		Vec3 held = null;
 		if (brain.isHeld() && Minecraft.getInstance().player != null) {
@@ -91,6 +93,6 @@ public record CompanionRenderData(
 		}
 		boolean eyesClosed = brain.isSleeping() && type.needsOwnClosedEyes();
 		return new CompanionRenderData(type, brain.petSquash(partialTick), bandana, cushionColor, brain.poseStyle(),
-				brain.poseAmount(partialTick), lift, eyesClosed, hat, Hats.isFaceAccessory(config.hat), held);
+				brain.poseAmount(partialTick), lift, eyesClosed, hat, Hats.isFaceAccessory(config.hat), held, config.vanillaLook);
 	}
 }

@@ -90,7 +90,7 @@ public final class AccessoryLayer<S extends LivingEntityRenderState, M extends E
 		}
 
 		if (data.eyesClosed() && !headless) {
-			EyeLids.Lids lids = EyeLids.get(renderer.getTextureLocation(state), cube);
+			EyeLids.Lids lids = EyeLids.get(renderer.getTextureLocation(state), cube, data.vanillaLook());
 			if (lids != null) {
 				collector.order(1).submitModelPart(lids.lids(), poseStack, RenderTypes.entityCutout(TEXTURE), lightCoords, OverlayTexture.NO_OVERLAY, null,
 						lids.lidColor());

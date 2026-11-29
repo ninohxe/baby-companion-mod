@@ -91,5 +91,9 @@
 	"baby-companion.config.props.1": "Nur Kissen",
 	"baby-companion.config.props.2": "Nur Ball",
 	"baby-companion.config.props.3": "Aus",
-	"baby-companion.config.props.tooltip": "Ab und zu lässt dein Companion ein eigenes Kissen oder einen Ball erscheinen. Beides verschwindet nach 30 Sekunden ohne Benutzung."
+	"baby-companion.config.props.tooltip": "Ab und zu lässt dein Companion ein eigenes Kissen oder einen Ball erscheinen. Beides verschwindet nach 30 Sekunden ohne Benutzung.",
+	"baby-companion.config.look": "Aussehen",
+	"baby-companion.config.look.vanilla": "Vanilla",
+	"baby-companion.config.look.packs": "Pakete",
+	"baby-companion.config.look.tooltip": "Vanilla: immer das originale Minecraft-Aussehen.\nPakete: Texturen und Modelle aus deinen Ressourcenpaketen (z. B. Fresh Animations).\nAndere Tiere bleiben unverändert."
 }

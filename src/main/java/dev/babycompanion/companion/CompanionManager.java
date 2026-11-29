@@ -64,6 +64,7 @@ public final class CompanionManager {
 
 	public static void clear() {
 		WorldProps.clear();
+		SleepZs.clear();
 		brain = null;
 		level = null;
 		type = null;
@@ -114,6 +115,7 @@ public final class CompanionManager {
 		mob.yHeadRotO = oldHeadRot;
 		WorldProps.applySettings(config.ownCushion, config.ball);
 		WorldProps.tick(currentLevel, player);
+		SleepZs.tick();
 		if (brain.isHeld()) {
 			// vanilla animates walking from the change in position: you walking would make it "run" in your arms
 			mob.walkAnimation.stop();

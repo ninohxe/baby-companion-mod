@@ -48,6 +48,8 @@ public final class CompanionConfig {
 	public boolean ownCushion = true;
 	/** Now and then the companion pops up a ball to play with. */
 	public boolean ball = true;
+	/** Always draw the companion with the original Minecraft textures and models, ignoring resource packs. */
+	public boolean vanillaLook = true;
 
 	// ----------------------------------------------------------------------
 
@@ -106,6 +108,7 @@ public final class CompanionConfig {
 		this.pickup = other.pickup;
 		this.ownCushion = other.ownCushion;
 		this.ball = other.ball;
+		this.vanillaLook = other.vanillaLook;
 		sanitize();
 	}
 

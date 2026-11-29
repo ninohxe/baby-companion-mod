@@ -3,6 +3,7 @@ package dev.babycompanion.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.babycompanion.render.CompanionModelPoses;
 import dev.babycompanion.render.CompanionRenderData;
+import dev.babycompanion.render.VanillaTextures;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -16,6 +17,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
 	private static final String SUBMIT = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V";
+
+	@Inject(method = SUBMIT, at = @At("HEAD"))
+	private void babycompanion$vanillaStart(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+		CompanionRenderData data = state.getData(CompanionRenderData.KEY);
+		VanillaTextures.active = data != null && data.vanillaLook();
+	}
+
+	@Inject(method = SUBMIT, at = @At("RETURN"))
+	private void babycompanion$vanillaEnd(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+		VanillaTextures.active = false;
+	}
 
 	@Inject(method = SUBMIT, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 0, shift = At.Shift.AFTER))
 	private void babycompanion$onCushion(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {

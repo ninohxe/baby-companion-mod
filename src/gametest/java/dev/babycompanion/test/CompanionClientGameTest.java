@@ -4,6 +4,7 @@ import dev.babycompanion.companion.CompanionBrain;
 import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.CompanionPoses;
 import dev.babycompanion.companion.CompanionType;
+import dev.babycompanion.companion.SleepZs;
 import dev.babycompanion.companion.WorldProps;
 import net.minecraft.world.phys.Vec3;
 import dev.babycompanion.config.CompanionConfig;
@@ -168,8 +169,16 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				context.waitTicks(70);
 				boolean sleeping = context.computeOnClient(mc -> CompanionManager.brain().isSleeping());
 				context.takeScreenshot("sleeping_" + sleeper);
-				log("sleeping " + sleeper + ": " + sleeping);
+				log("sleeping " + sleeper + ": " + sleeping + ", z's in the air: " + context.computeOnClient(mc -> SleepZs.all().size()));
 			}
+			// a short rest on the cushion turns into a nap of 30 to 60 seconds
+			context.runOnClient(mc -> CompanionManager.brain().debugNapOnCushion());
+			context.waitTicks(80);
+			int napLeft = context.computeOnClient(mc -> CompanionManager.brain().debugModeTicks());
+			log("nap ticks left after lying down: " + napLeft + " (" + (napLeft >= 450 && napLeft <= 1200 ? "OK" : "FAILED") + ")");
+			context.waitTicks(25);
+			context.takeScreenshot("sleeping_zzz");
+			log("vanilla look texture copies: " + context.computeOnClient(mc -> dev.babycompanion.render.VanillaTextures.debugCount()));
 			// the cushion stays where it is when the companion is teleported away
 			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 3.5, y, z + 3.5));
 			context.waitTicks(5);
@@ -372,6 +381,43 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				CompanionManager.markDirty();
 			});
 			context.waitTicks(5);
+
+			// ---------------------------------------------------------------- swims out of a pond
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:water".formatted(x + 12, y - 2, z - 3, x + 18, y - 1, z + 3));
+			sp.getServer().runCommand("tp @p %d %d %d 90 30".formatted(x + 22, y, z));
+			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 15.5, y - 1.5, z + 0.5));
+			context.waitTicks(10);
+			context.takeScreenshot("water_start");
+			int outTicks;
+			try {
+				outTicks = context.waitFor(mc -> !CompanionManager.brain().debugInWater() && CompanionManager.entity().onGround(), 300);
+			} catch (Throwable e) {
+				outTicks = -1; // FAILED
+			}
+			log("got out of the water after " + outTicks + " ticks: " + describe(context));
+			context.takeScreenshot("water_out");
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:grass_block".formatted(x + 12, y - 2, z - 3, x + 18, y - 1, z + 3));
+
+			// ---------------------------------------------------------------- walks around shelves, workstations, anvils
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:oak_fence".formatted(x + 16, y, z - 9, x + 16, y, z + 9));
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:oak_shelf[facing=east]".formatted(x + 16, y, z - 4, x + 16, y, z - 1));
+			sp.getServer().runCommand("setblock %d %d %d minecraft:anvil".formatted(x + 16, y, z));
+			sp.getServer().runCommand("setblock %d %d %d minecraft:lectern".formatted(x + 16, y, z + 1));
+			sp.getServer().runCommand("setblock %d %d %d minecraft:oak_trapdoor[open=true,facing=east]".formatted(x + 16, y, z + 2));
+			sp.getServer().runCommand("setblock %d %d %d minecraft:air".formatted(x + 16, y, z + 6));
+			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 12.5, y, z + 0.5));
+			sp.getServer().runCommand("tp @p %d %d %d 90 30".formatted(x + 24, y, z));
+			context.waitTicks(5);
+			context.takeScreenshot("obstacles_start");
+			int aroundTicks;
+			try {
+				aroundTicks = context.waitFor(mc -> CompanionManager.entity().getX() > x + 17.5, 500);
+			} catch (Throwable e) {
+				aroundTicks = -1; // FAILED
+			}
+			log("walked around the obstacle row after " + aroundTicks + " ticks: " + describe(context));
+			context.takeScreenshot("obstacles_after");
+			sp.getServer().runCommand("fill %d %d %d %d %d %d minecraft:air".formatted(x + 16, y, z - 9, x + 16, y, z + 9));
 
 			// ---------------------------------------------------------------- teleport
 			sp.getServer().runCommand("tp @p %d %d %d".formatted(x + 200, y + 40, z));
