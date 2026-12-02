@@ -70,7 +70,7 @@ public record CompanionRenderData(
 		int cushionColor = dye != null ? 0xFF000000 | dye.getTextureDiffuseColor() : DEFAULT_CUSHION;
 
 		ItemStackRenderState hat = null;
-		if (!Hats.NONE.equals(config.hat)) {
+		if (!Hats.NONE.equals(config.hat) && type.allowsHat()) {
 			hat = new ItemStackRenderState();
 			Minecraft minecraft = Minecraft.getInstance();
 			minecraft.getItemModelResolver().updateForTopItem(hat, Hats.stack(config.hat), ItemDisplayContext.HEAD, entity.level(), null, 0);

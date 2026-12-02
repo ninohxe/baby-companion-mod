@@ -113,7 +113,7 @@ public final class CompanionManager {
 			BabyCompanionClient.LOGGER.debug("Companion tick failed", e);
 		}
 		mob.yHeadRotO = oldHeadRot;
-		WorldProps.applySettings(config.ownCushion, config.ball);
+		WorldProps.applySettings(config.ownCushion && config.type().allowsProps(), config.ball && config.type().allowsProps());
 		WorldProps.tick(currentLevel, player);
 		SleepZs.tick();
 		if (brain.isHeld()) {
@@ -150,6 +150,7 @@ public final class CompanionManager {
 		mob.setOldPosAndRot();
 
 		brain = newBrain;
+		reindeerDecorations = ReindeerDecorations.roll(newBrain.random());
 		level = currentLevel;
 		type = wanted;
 		dirty = true;
@@ -157,7 +158,7 @@ public final class CompanionManager {
 
 	/** Creates a client-only baby of the given type (also used for the preview in the config screen). */
 	public static @Nullable Mob createBaby(Level level, CompanionType companionType) {
-		EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(companionType.id()));
+		EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(companionType.entityId()));
 		Entity created;
 		try {
 			created = entityType == null ? null : entityType.create(level, EntitySpawnReason.LOAD);
@@ -178,9 +179,33 @@ public final class CompanionManager {
 	// --- preview used by the config screen -------------------------------------------------------------------
 
 	private static @Nullable Mob previewEntity;
+	private static int reindeerDecorations = ReindeerDecorations.HARNESS;
+	private static int previewDecorations = ReindeerDecorations.HARNESS;
+
+	/** The reindeer's decorations for this appearance (a random mix, chosen each time it appears). */
+	public static int reindeerDecorations(Entity entity) {
+		return entity == previewEntity ? previewDecorations : reindeerDecorations;
+	}
+
+	/** Is this the companion (or its preview) shown as a reindeer? */
+	public static boolean isReindeer(Entity entity) {
+		if (brain != null && entity == brain.mob()) {
+			return CompanionConfig.get().type().isReindeer();
+		}
+		return entity == previewEntity && previewEntity != null && previewConfig != null && previewConfig.type().isReindeer();
+	}
+
+	/** Only for the in-game tests. */
+	public static void debugSetReindeerDecorations(int decorations) {
+		reindeerDecorations = decorations;
+		previewDecorations = decorations;
+	}
 	private static @Nullable CompanionConfig previewConfig;
 
 	public static void setPreview(@Nullable Mob entity, @Nullable CompanionConfig config) {
+		if (entity != previewEntity) {
+			previewDecorations = ReindeerDecorations.roll(net.minecraft.util.RandomSource.create());
+		}
 		previewEntity = entity;
 		previewConfig = config;
 	}

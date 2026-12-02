@@ -46,7 +46,7 @@ public final class PetHandler {
 				}
 				return true;
 			}
-			if (CompanionConfig.get().pickup && isAimingAt(minecraft, player, brain.mob())) {
+			if (CompanionConfig.get().pickup && brain.type().allowsPickup() && isAimingAt(minecraft, player, brain.mob())) {
 				if (cooldown <= 0) {
 					cooldown = 8;
 					brain.pickUp(player);

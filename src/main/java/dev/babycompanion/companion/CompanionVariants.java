@@ -56,6 +56,10 @@ public final class CompanionVariants {
 					}
 				}
 			}
+			case REINDEER -> {
+				ids.add("classic");
+				ids.add("red_nose");
+			}
 		}
 		return ids;
 	}
@@ -80,6 +84,7 @@ public final class CompanionVariants {
 
 	public static String defaultId(CompanionType type) {
 		return switch (type) {
+			case REINDEER -> "classic";
 			case CAT -> "tabby";
 			case WOLF -> "pale";
 			case PIG, CHICKEN -> "temperate";

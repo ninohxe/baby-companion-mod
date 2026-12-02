@@ -4,6 +4,7 @@ import dev.babycompanion.companion.CompanionBrain;
 import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.CompanionPoses;
 import dev.babycompanion.companion.CompanionType;
+import dev.babycompanion.companion.ReindeerDecorations;
 import dev.babycompanion.companion.SleepZs;
 import dev.babycompanion.companion.WorldProps;
 import net.minecraft.world.phys.Vec3;
@@ -81,9 +82,10 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			log("companion spawned: " + describe(context));
 
 			// ---------------------------------------------------------------- each animal: look, hat, scarf, poses
-			String[] hats = {"party_hat", "crown", "wizard_hat", "top_hat_red", "straw_hat", "flower_wreath", "glasses", "safari_hat"};
-			String[] variants = {"siamese", "rusty", "snow", "cold", "warm", "pink", "gold", "brown"};
-			String[] colors = {"red", "blue", "lime", "orange", "purple", "cyan", "yellow", "magenta"};
+			String[] hats = {"party_hat", "crown", "wizard_hat", "top_hat_red", "straw_hat", "flower_wreath", "glasses", "safari_hat", "party_hat"};
+			String[] variants = {"siamese", "rusty", "snow", "cold", "warm", "pink", "gold", "brown", "red_nose"};
+			String[] colors = {"red", "blue", "lime", "orange", "purple", "cyan", "yellow", "magenta", "red"};
+			CompanionManager.debugSetReindeerDecorations(dev.babycompanion.companion.ReindeerDecorations.ALL);
 			int index = 0;
 			for (CompanionType type : CompanionType.values()) {
 				int i = index++;
@@ -94,7 +96,8 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 					CompanionConfig.get().variants.put(type.id(), variants[i]);
 					CompanionManager.markDirty();
 				});
-				context.waitFor(mc -> CompanionManager.entity() != null && typeId(CompanionManager.entity()).equals(type.id()), 40);
+				context.waitFor(mc -> CompanionManager.entity() != null && typeId(CompanionManager.entity()).equals(type.entityId()), 40);
+				CompanionManager.debugSetReindeerDecorations(dev.babycompanion.companion.ReindeerDecorations.ALL);
 				CompanionManager.setFrozen(true);
 				context.runOnClient(mc -> {
 					CompanionBrain brain = CompanionManager.brain();
@@ -140,6 +143,12 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 					context.runOnClient(mc -> CompanionManager.brain().debugSetPose(kind));
 					context.waitTicks(30);
 					context.takeScreenshot("animal_" + type.id() + "_" + kind.name().toLowerCase());
+				}
+				if (type.isReindeer()) {
+					CompanionBrain.debugEyesClosed = true; // lying and asleep: head down, eyes closed
+					context.waitTicks(4);
+					context.takeScreenshot("animal_reindeer_lie_sleeping");
+					CompanionBrain.debugEyesClosed = false;
 				}
 				context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0));
 				CompanionManager.setFrozen(false);
@@ -315,6 +324,70 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			log("petting by right click: " + (petted ? "OK" : "FAILED"));
 			CompanionManager.setFrozen(false);
 
+			// ---------------------------------------------------------------- reindeer: decorations, glowing nose, petting
+			context.runOnClient(mc -> {
+				CompanionConfig.get().mob = "reindeer";
+				CompanionConfig.get().collarColor = "red";
+				CompanionConfig.get().variants.put("reindeer", "red_nose");
+				CompanionManager.markDirty();
+			});
+			context.waitFor(mc -> CompanionManager.entity() != null && CompanionManager.brain().type().isReindeer(), 40);
+			CompanionManager.setFrozen(true);
+			int[] decoSets = {ReindeerDecorations.ALL, ReindeerDecorations.HARNESS, ReindeerDecorations.SCARF, ReindeerDecorations.LIGHTS,
+					ReindeerDecorations.BLANKET, 0};
+			for (int deco : decoSets) {
+				context.runOnClient(mc -> {
+					CompanionManager.debugSetReindeerDecorations(deco);
+					CompanionManager.brain().debugSetPose(CompanionPoses.Kind.STAND);
+					CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
+					Mob mob = CompanionManager.entity();
+					mob.setYRot(150.0F);
+					mob.yBodyRot = 150.0F;
+					mob.setYHeadRot(150.0F);
+				});
+				context.waitTicks(6);
+				context.takeScreenshot("reindeer_deco_" + deco);
+			}
+			context.runOnClient(mc -> CompanionManager.debugSetReindeerDecorations(ReindeerDecorations.ALL));
+			sp.getServer().runCommand("time set midnight");
+			context.waitTicks(20);
+			context.takeScreenshot("reindeer_night_glow");
+			sp.getServer().runCommand("time set noon");
+			context.runOnClient(mc -> CompanionManager.brain().placeAt(x + 0.5, y, z + 1.6));
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(PET_THEN_SHAKE);
+			float joy = context.computeOnClient(mc -> CompanionManager.brain().joy(1.0F));
+			context.takeScreenshot("reindeer_joy");
+			log("reindeer petted, head shake progress: " + joy + (joy >= 0.0F ? " OK" : " FAILED"));
+			context.waitTicks(40);
+			context.getInput().pressKey(options -> options.keyUse); // too soon: it does not want more yet
+			context.waitTicks(1);
+			boolean again = context.computeOnClient(mc -> CompanionManager.brain().isBeingPetted());
+			int cooldownLeft = context.computeOnClient(mc -> CompanionManager.brain().debugPetCooldown());
+			log("reindeer petted again during cooldown: " + again + (again ? " FAILED" : " OK") + ", cooldown left " + cooldownLeft);
+			context.getInput().holdShift();
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(2);
+			context.getInput().releaseShift();
+			boolean held = context.computeOnClient(mc -> CompanionManager.brain().isHeld());
+			log("reindeer picked up: " + held + (held ? " FAILED" : " OK"));
+			CompanionManager.setFrozen(false);
+			context.waitTicks(100);
+			log("reindeer cushion/ball after a while: " + context.computeOnClient(mc -> WorldProps.cushion() + " / " + WorldProps.ball()));
+			context.getInput().pressKey(290);
+			context.setScreen(() -> new CompanionConfigScreen(null));
+			context.waitTicks(10);
+			context.takeScreenshot("config_screen_reindeer");
+			context.setScreen(() -> null);
+			context.getInput().pressKey(290);
+			context.runOnClient(mc -> {
+				CompanionConfig.get().mob = "cat";
+				CompanionManager.markDirty();
+			});
+			context.waitTicks(5);
+
 			// ---------------------------------------------------------------- spots: chest, bed, carpet
 			sp.getServer().runCommand("setblock %d %d %d minecraft:chest".formatted(x + 4, y, z + 2));
 			sp.getServer().runCommand("setblock %d %d %d minecraft:red_bed[facing=south,part=foot]".formatted(x - 4, y, z + 2));
@@ -455,6 +528,9 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 		context.setScreen(() -> null);
 		log("done");
 	}
+
+	/** Petting squash (12 ticks) plus half of the head shake. */
+	private static final int PET_THEN_SHAKE = 26;
 
 	private static String typeId(Mob mob) {
 		return BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();

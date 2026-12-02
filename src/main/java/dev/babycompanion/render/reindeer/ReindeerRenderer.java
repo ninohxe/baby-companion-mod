@@ -1,0 +1,125 @@
+package dev.babycompanion.render.reindeer;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.babycompanion.companion.CompanionBrain;
+import dev.babycompanion.companion.CompanionManager;
+import dev.babycompanion.companion.CompanionType;
+import dev.babycompanion.config.CompanionConfig;
+import dev.babycompanion.render.CompanionRenderData;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.DyeColor;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Draws the companion as a baby reindeer. The entity underneath is an invisible baby goat (movement and collision);
+ * {@code EntityRenderDispatcherMixin} hands it to this renderer instead of the goat renderer.
+ */
+public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, ReindeerModel> {
+	public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("baby-companion", "textures/entity/reindeer.png");
+	/** Size of the drawn model, independent of the goat's own baby scale. */
+	private static final float MODEL_SCALE = 0.8F;
+	private static final int FULL_BRIGHT = 0xF000F0;
+
+	private static @Nullable ReindeerRenderer instance;
+
+	public ReindeerRenderer(EntityRendererProvider.Context context) {
+		super(context, new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.BODY), 0.3F);
+		ReindeerModel dyed = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.DYED);
+		ReindeerModel nose = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.NOSE_GLOW);
+		ReindeerModel lights = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.LIGHTS_GLOW);
+		addLayer(new RenderLayer<>(this) {
+			@Override
+			public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, ReindeerRenderState state, float yRot, float xRot) {
+				if (state.decorations != 0) {
+					coloredCutoutModelCopyLayerRender(dyed, TEXTURE, poseStack, collector, light, state, state.dyeColor, 1);
+				}
+			}
+		});
+		addLayer(new RenderLayer<>(this) {
+			@Override
+			public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, ReindeerRenderState state, float yRot, float xRot) {
+				if (state.isInvisible) {
+					return;
+				}
+				if (state.redNose) {
+					// a soft glow that slowly brightens and fades again
+					float pulse = 0.55F + 0.45F * Mth.sin(state.ageInTicks * 0.08F);
+					collector.order(2).submitModel(nose, state, poseStack, RenderTypes.eyes(TEXTURE), FULL_BRIGHT,
+							LivingEntityRenderer.getOverlayCoords(state, 0.0F), grey(pulse), null, state.outlineColor);
+				}
+				if (state.has(dev.babycompanion.companion.ReindeerDecorations.LIGHTS)) {
+					// fairy lights twinkle a bit faster
+					float twinkle = 0.45F + 0.55F * Math.abs(Mth.sin(state.ageInTicks * 0.13F));
+					collector.order(2).submitModel(lights, state, poseStack, RenderTypes.eyes(TEXTURE), FULL_BRIGHT,
+							LivingEntityRenderer.getOverlayCoords(state, 0.0F), grey(twinkle), null, state.outlineColor);
+				}
+			}
+		});
+		instance = this;
+	}
+
+	public static @Nullable ReindeerRenderer instance() {
+		return instance;
+	}
+
+	private static int grey(float amount) {
+		int v = Mth.clamp((int) (amount * 255.0F), 0, 255);
+		return 0xFF000000 | v << 16 | v << 8 | v;
+	}
+
+	@Override
+	public ReindeerRenderState createRenderState() {
+		return new ReindeerRenderState();
+	}
+
+	@Override
+	public Identifier getTextureLocation(ReindeerRenderState state) {
+		return TEXTURE;
+	}
+
+	@Override
+	public void extractRenderState(Mob entity, ReindeerRenderState state, float partialTick) {
+		super.extractRenderState(entity, state, partialTick);
+		CompanionRenderData data = state.getData(CompanionRenderData.KEY);
+		state.poseStyle = ReindeerRenderState.PoseStyle.NONE;
+		state.poseAmount = 0.0F;
+		state.sleeping = false;
+		state.joy = -1.0F;
+		if (data != null) {
+			if (data.poseStyle() == CompanionType.Pose.LOAF) {
+				state.poseStyle = ReindeerRenderState.PoseStyle.SIT;
+			} else if (data.poseStyle() == CompanionType.Pose.SPLOOT) {
+				state.poseStyle = ReindeerRenderState.PoseStyle.LIE;
+			}
+			state.poseAmount = data.poseAmount();
+			state.sleeping = data.eyesClosed();
+		}
+		CompanionBrain brain = CompanionManager.brain();
+		if (brain != null && entity == brain.mob()) {
+			state.joy = brain.joy(partialTick);
+		}
+		CompanionConfig config = entity == CompanionManager.previewEntity() ? CompanionManager.previewConfig() : CompanionConfig.get();
+		if (config == null) {
+			config = CompanionConfig.get();
+		}
+		state.redNose = "red_nose".equals(config.variant(CompanionType.REINDEER));
+		state.decorations = CompanionManager.reindeerDecorations(entity);
+		DyeColor dye = CompanionManager.collarColor(config);
+		state.dyeColor = 0xFF000000 | (dye != null ? dye.getTextureDiffuseColor() : DyeColor.RED.getTextureDiffuseColor());
+	}
+
+	@Override
+	protected void scale(ReindeerRenderState state, PoseStack poseStack) {
+		float own = state.scale > 0.01F ? state.scale : 1.0F;
+		float s = MODEL_SCALE / own;
+		poseStack.scale(s, s, s);
+	}
+}

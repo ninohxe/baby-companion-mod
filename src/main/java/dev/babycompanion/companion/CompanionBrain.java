@@ -47,6 +47,8 @@ public final class CompanionBrain {
 	private static final double FOLLOW_STOP_DISTANCE = 2.6;
 	private static final int SCAN_INTERVAL = 40;
 	private static final int PET_DURATION = 12;
+	/** Happy head shake of the reindeer right after the petting squash. */
+	private static final int JOY_DURATION = 32;
 
 	private final Mob mob;
 	private final CompanionType type;
@@ -75,6 +77,10 @@ public final class CompanionBrain {
 	private int scanCooldown;
 	private int ambientCooldown = 600;
 	private int petTicks;
+	/** Counts down petting + joy animation. */
+	private int joyTicks;
+	/** Until it can be petted again (only some animals have one). */
+	private int petCooldown;
 	private int lookAtPlayerTicks;
 
 	/** Ticks spent in the current resting pose (for falling asleep and changing poses). */
@@ -222,9 +228,7 @@ public final class CompanionBrain {
 			scanner.scan(level, player.blockPosition(), Math.min(config.wanderRadius, 12), mob.getBbHeight());
 		}
 
-		if (petTicks > 0) {
-			petTicks--;
-		}
+		tickPetting();
 		if (lookAtPlayerTicks > 0) {
 			lookAtPlayerTicks--;
 		}
@@ -336,9 +340,9 @@ public final class CompanionBrain {
 		int wBed = beds.isEmpty() ? 0 : sleepWeight;
 		int wCarpet = carpets.isEmpty() ? 0 : sleepWeight; // carpets are preferred over plain ground
 		int wCushion = existingCushion == null ? 0 : sleepWeight;
-		int wOwnBed = config.ownCushion && existingCushion == null && mob.onGround() && !isInFluid(mob.level()) ? 4 : 0;
-		int wPlay = ball == null ? 0 : 35;
-		int wNewBall = config.ball && ball == null && WorldProps.ball() == null ? 3 : 0;
+		int wOwnBed = config.ownCushion && type.allowsProps() && existingCushion == null && mob.onGround() && !isInFluid(mob.level()) ? 4 : 0;
+		int wPlay = ball == null || !type.allowsProps() ? 0 : 35;
+		int wNewBall = config.ball && type.allowsProps() && ball == null && WorldProps.ball() == null ? 3 : 0;
 		int wChest = chests.isEmpty() ? 0 : 22;
 		int wWander = 22;
 		int wSitHere = 10;
@@ -781,7 +785,50 @@ public final class CompanionBrain {
 	// petting & sounds
 	// ------------------------------------------------------------------------------------------------------------
 
+	public RandomSource random() {
+		return random;
+	}
+
+	/** Can it be petted right now? The reindeer needs a little break in between. */
+	public boolean canBePetted() {
+		return petCooldown <= 0;
+	}
+
+	private void tickPetting() {
+		if (petTicks > 0) {
+			petTicks--;
+		}
+		if (petCooldown > 0) {
+			petCooldown--;
+		}
+		if (joyTicks > 0) {
+			joyTicks--;
+			if (joyTicks == JOY_DURATION - 1 && type.isReindeer() && (CompanionManager.reindeerDecorations(mob) & ReindeerDecorations.HARNESS) != 0
+					&& CompanionConfig.get().sounds) {
+				CompanionSounds.play(mob, "block.note_block.chime", 0.35F); // the little bell jingles
+			}
+		}
+	}
+
+	/** Only for the in-game tests. */
+	public int debugPetCooldown() {
+		return petCooldown;
+	}
+
+	/** 0..1 progress of the happy head shake after petting, or -1 when not shaking. */
+	public float joy(float partialTick) {
+		if (!type.isReindeer() || joyTicks <= 0 || joyTicks > JOY_DURATION) {
+			return -1.0F;
+		}
+		return Mth.clamp(1.0F - (joyTicks - partialTick) / JOY_DURATION, 0.0F, 1.0F);
+	}
+
 	public void onPetted(Player player) {
+		if (!canBePetted()) {
+			return;
+		}
+		petCooldown = type.petCooldown();
+		joyTicks = PET_DURATION + JOY_DURATION;
 		petTicks = PET_DURATION;
 		lookAtPlayerTicks = 60;
 		if (mode == Mode.HELD) {
@@ -831,6 +878,7 @@ public final class CompanionBrain {
 	/** Only animations, used while the brain is frozen by the in-game tests. */
 	public void tickFrozen() {
 		tickAnimations();
+		tickPetting();
 	}
 
 	private void tickAnimations() {
@@ -897,9 +945,7 @@ public final class CompanionBrain {
 
 	private void tickHeld(Player player, CompanionConfig config) {
 		heldTicks++;
-		if (petTicks > 0) {
-			petTicks--;
-		}
+		tickPetting();
 		Vec3 pos = heldPosition(player, 1.0F);
 		mob.setPos(pos.x, pos.y, pos.z);
 		velX = velY = velZ = 0;

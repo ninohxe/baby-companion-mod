@@ -95,5 +95,11 @@
 	"baby-companion.config.look": "Aussehen",
 	"baby-companion.config.look.vanilla": "Vanilla",
 	"baby-companion.config.look.packs": "Pakete",
-	"baby-companion.config.look.tooltip": "Vanilla: immer das originale Minecraft-Aussehen.\nPakete: Texturen und Modelle aus deinen Ressourcenpaketen (z. B. Fresh Animations).\nAndere Tiere bleiben unverändert."
+	"baby-companion.config.look.tooltip": "Vanilla: immer das originale Minecraft-Aussehen.\nPakete: Texturen und Modelle aus deinen Ressourcenpaketen (z. B. Fresh Animations).\nAndere Tiere bleiben unverändert.",
+	"baby-companion.mob.reindeer": "Rentierbaby",
+	"baby-companion.variant.reindeer.classic": "Klassisch",
+	"baby-companion.variant.reindeer.red_nose": "Rote Nase",
+	"baby-companion.config.decorations": "Deko",
+	"baby-companion.config.decorations.tooltip": "Farbe für Geschirr, Schal, Lichterkette und Satteldecke.\nWas es trägt, wird bei jedem Erscheinen neu gemischt.\nOhne Farbe: klassisches Rot.",
+	"baby-companion.config.not_for_this_animal": "Gibt es bei diesem Tier nicht."
 }

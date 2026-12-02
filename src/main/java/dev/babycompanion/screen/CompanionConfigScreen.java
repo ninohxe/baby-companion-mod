@@ -112,8 +112,9 @@ public final class CompanionConfigScreen extends Screen {
 					working.showName = v;
 					previewDirty = true;
 				}));
-		String colorKey = type.hasNativeCollar() ? "baby-companion.config.collar" : "baby-companion.config.bandana";
-		boolean wearsSomething = type.hasNativeCollar() || type.hasScarf();
+		String colorKey = type.isReindeer() ? "baby-companion.config.decorations"
+				: type.hasNativeCollar() ? "baby-companion.config.collar" : "baby-companion.config.bandana";
+		boolean wearsSomething = type.hasNativeCollar() || type.hasScarf() || type.isReindeer();
 		Component colorLabel = wearsSomething
 				? Component.translatable(colorKey).append(": ").append(colorName(working.collarColor))
 				: Component.translatable(colorKey).append(": –");
@@ -128,21 +129,31 @@ public final class CompanionConfigScreen extends Screen {
 			});
 		}).pos(x2, y).size(half, 20).build();
 		colorButton.active = wearsSomething;
+		if (type.isReindeer()) {
+			colorButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.decorations.tooltip")));
+		}
 		if (!wearsSomething) {
 			colorButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.bandana.none")));
 		}
 		addRenderableWidget(colorButton);
 		y += ROW;
 
-		addRenderableWidget(Button.builder(dropdownLabel("baby-companion.config.hat", Component.translatable(Hats.translationKey(working.hat))), b ->
+		Button hatButton = Button.builder(dropdownLabel("baby-companion.config.hat", Component.translatable(Hats.translationKey(working.hat))), b ->
 				openDropdown(b, Hats.IDS, h -> Component.translatable(Hats.translationKey(h)), working.hat, chosen -> {
 					working.hat = chosen;
 					previewDirty = true;
 					rebuildWidgets();
-				})).pos(x, y).size(half, 20).build());
+				})).pos(x, y).size(half, 20).build();
+		hatButton.active = type.allowsHat();
+		if (!type.allowsHat()) {
+			hatButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.not_for_this_animal")));
+		}
+		addRenderableWidget(hatButton);
 		CycleButton<Boolean> pickup = CycleButton.onOffBuilder(working.pickup)
 				.create(x2, y, half, 20, Component.translatable("baby-companion.config.pickup"), (b, v) -> working.pickup = v);
-		pickup.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.pickup.tooltip")));
+		pickup.setTooltip(Tooltip.create(Component.translatable(type.allowsPickup() ? "baby-companion.config.pickup.tooltip"
+				: "baby-companion.config.not_for_this_animal")));
+		pickup.active = type.allowsPickup();
 		addRenderableWidget(pickup);
 		y += ROW;
 
@@ -161,7 +172,9 @@ public final class CompanionConfigScreen extends Screen {
 					working.ownCushion = v == 0 || v == 1;
 					working.ball = v == 0 || v == 2;
 				});
-		propsButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.props.tooltip")));
+		propsButton.setTooltip(Tooltip.create(Component.translatable(type.allowsProps() ? "baby-companion.config.props.tooltip"
+				: "baby-companion.config.not_for_this_animal")));
+		propsButton.active = type.allowsProps();
 		addRenderableWidget(propsButton);
 
 		// below the preview: original Minecraft look or the look from resource packs (Fresh Animations, ...)
