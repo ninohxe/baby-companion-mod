@@ -7,35 +7,37 @@ W = H = 64
 # part, parent, pivot, [cubes], initial rotation
 # cube: (name, x, y, z, w, h, d, inflate, painter)
 PARTS = [
- ("body", "root", (0, 18, 0.5), [("body", -2.5, -2, -4, 5, 4, 8, 0, "body")], (0, 0, 0)),
- ("tail", "body", (0, -1.5, 4), [("tail", -1, -0.5, -0.5, 2, 2, 1, 0, "tail")], (0.5, 0, 0)),
- ("harness", "body", (0, 0, 0), [("band", -2.5, -2, -2.5, 5, 4, 1, 0.25, "strap"), ("chest", -2.5, -0.5, -4, 5, 1, 2, 0.26, "strap")], (0, 0, 0)),
- ("bell", "body", (0, 0.9, -4.3), [("bell", -1, 0, -1, 2, 2, 2, -0.15, "bell")], (0, 0, 0)),
- ("blanket", "body", (0, 0, 0), [("blanket", -2.5, -2, -1, 5, 3, 4, 0.3, "blanket")], (0, 0, 0)),
- ("head", "root", (0, 16.5, -3), [
-   ("neck", -1.5, -3.5, -1.5, 3, 4, 3, 0, "neck"),
-   ("skull", -2.5, -7.5, -4, 5, 4, 5, 0, "skull"),
-   ("snout", -1.5, -6.5, -7, 3, 3, 3, 0, "snout")], (0, 0, 0)),
- ("nose", "head", (0, 0, 0), [("nose", -1, -6.4, -7.6, 2, 1, 1, 0, "nose")], (0, 0, 0)),
- ("red_nose", "head", (0, 0, 0), [("red_nose", -1, -6.8, -8.0, 2, 2, 1, 0.05, "red_nose")], (0, 0, 0)),
- ("nose_light", "head", (0, 0, 0), [("nose_light", -1, -6.8, -8.0, 2, 2, 1, 0.1, "red_nose")], (0, 0, 0)),
- ("nose_halo", "head", (0, 0, 0), [("nose_halo", -1, -6.8, -8.0, 2, 2, 1, 0.6, "halo")], (0, 0, 0)),
- ("eyelids", "head", (0, 0, 0), [("lid_r", -2.5, -6.5, -4.02, 1, 1, 0, 0, "lid"), ("lid_l", 1.5, -6.5, -4.02, 1, 1, 0, 0, "lid")], (0, 0, 0)),
- ("scarf", "head", (0, 0, 0), [("ring", -1.5, -1.2, -1.5, 3, 2, 3, 0.35, "scarf"), ("end", 0.3, 0.6, -2.3, 2, 3, 1, 0, "scarf_end")], (0, 0, 0)),
- ("left_ear", "head", (2.5, -7, -1.5), [("ear", 0, -0.5, -1, 3, 1, 2, 0, "ear")], (0, 0, 0.45)),
- ("right_ear", "head", (-2.5, -7, -1.5), [("ear", -3, -0.5, -1, 3, 1, 2, 0, "ear")], (0, 0, -0.45)),
- ("left_antler", "head", (1.5, -7.5, -2), [("stem", -0.5, -3, -0.5, 1, 3, 1, 0, "antler"), ("tine", -0.5, -2.2, -1.5, 1, 1, 1, 0, "antler_tip"), ("top", -0.5, -4, -0.5, 1, 1, 1, -0.05, "antler_tip")], (0, 0, 0.3)),
- ("right_antler", "head", (-1.5, -7.5, -2), [("stem", -0.5, -3, -0.5, 1, 3, 1, 0, "antler"), ("tine", -0.5, -2.2, -1.5, 1, 1, 1, 0, "antler_tip"), ("top", -0.5, -4, -0.5, 1, 1, 1, -0.05, "antler_tip")], (0, 0, -0.3)),
- ("left_lights", "left_antler", (0, 0, 0), [("wire", -0.5, -1.6, -0.5, 1, 1, 1, 0.12, "wire")], (0, 0, 0)),
- ("right_lights", "right_antler", (0, 0, 0), [("wire", -0.5, -1.6, -0.5, 1, 1, 1, 0.12, "wire")], (0, 0, 0)),
- ("left_bulbs", "left_antler", (0, 0, 0), [("b1", 0.35, -1.55, -0.5, 1, 1, 1, -0.3, "bulb_red"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.3, "bulb_yellow")], (0, 0, 0)),
- ("right_bulbs", "right_antler", (0, 0, 0), [("b1", -1.35, -1.55, -0.5, 1, 1, 1, -0.3, "bulb_green"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.3, "bulb_blue")], (0, 0, 0)),
- ("left_bulb_glow", "left_antler", (0, 0, 0), [("b1", 0.35, -1.55, -0.5, 1, 1, 1, -0.22, "bulb_red"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.22, "bulb_yellow")], (0, 0, 0)),
- ("right_bulb_glow", "right_antler", (0, 0, 0), [("b1", -1.35, -1.55, -0.5, 1, 1, 1, -0.22, "bulb_green"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.22, "bulb_blue")], (0, 0, 0)),
- ("left_front_leg", "root", (1.4, 20, -2.5), [("leg", -1, 0, -1, 2, 4, 2, 0, "leg")], (0, 0, 0)),
- ("right_front_leg", "root", (-1.4, 20, -2.5), [("leg", -1, 0, -1, 2, 4, 2, 0, "leg")], (0, 0, 0)),
- ("left_hind_leg", "root", (1.4, 20, 3.5), [("leg", -1, 0, -1, 2, 4, 2, 0, "leg")], (0, 0, 0)),
- ("right_hind_leg", "root", (-1.4, 20, 3.5), [("leg", -1, 0, -1, 2, 4, 2, 0, "leg")], (0, 0, 0)),
+ ("body", "root", (0, 16, 0.5), [("body", -3.5, -3, -5, 7, 6, 10, 0, "body")], (0, 0, 0)),
+ ("tail", "body", (0, -2.5, 5), [("tail", -1.5, -1, -0.5, 3, 3, 2, 0, "tail")], (0.5, 0, 0)),
+ ("harness", "body", (0, 0, 0), [("band", -3.5, -3, -2.5, 7, 6, 1, 0.25, "strap"), ("chest", -3.5, -0.5, -5, 7, 1, 2, 0.26, "strap")], (0, 0, 0)),
+ ("bell", "body", (0, 1.0, -5.4), [("bell", -1, 0, -1, 2, 2, 2, -0.1, "bell")], (0, 0, 0)),
+ ("blanket", "body", (0, 0, 0), [("blanket", -3.5, -3, -1.5, 7, 4, 5, 0.3, "blanket")], (0, 0, 0)),
+ ("head", "root", (0, 14, -4), [
+   ("neck", -2, -4, -2, 4, 5, 4, 0, "neck"),
+   ("skull", -3, -9, -4.5, 6, 5, 6, 0, "skull"),
+   ("snout", -2, -7, -7.5, 4, 3, 3, 0, "snout"),
+   ("tuft", -1, -10, -2.5, 2, 1, 2, 0, "tuft")], (0, 0, 0)),
+ ("ruff", "head", (0, 0, 0), [("ruff", -2.5, -1.5, -2.6, 5, 3, 5, 0, "ruff")], (0, 0, 0)),
+ ("nose", "head", (0, 0, 0), [("nose", -1, -6.9, -8.1, 2, 1, 1, 0, "nose")], (0, 0, 0)),
+ ("red_nose", "head", (0, 0, 0), [("red_nose", -1, -7.2, -8.5, 2, 2, 1, 0.05, "red_nose")], (0, 0, 0)),
+ ("nose_light", "head", (0, 0, 0), [("nose_light", -1, -7.2, -8.5, 2, 2, 1, 0.1, "red_nose")], (0, 0, 0)),
+ ("nose_halo", "head", (0, 0, 0), [("nose_halo", -1, -7.2, -8.5, 2, 2, 1, 0.6, "halo")], (0, 0, 0)),
+ ("eyelids", "head", (0, 0, 0), [("lid_r", -2, -8, -4.52, 1, 1, 0, 0, "lid"), ("lid_l", 1, -8, -4.52, 1, 1, 0, 0, "lid")], (0, 0, 0)),
+ ("scarf", "head", (0, 0, 0), [("ring", -2, -2.8, -2, 4, 2, 4, 0.35, "scarf"), ("end", 0.5, -1.2, -3.0, 2, 3, 1, 0, "scarf_end")], (0, 0, 0)),
+ ("left_ear", "head", (3, -8.5, -1.5), [("ear", 0, -0.5, -1, 3, 1, 2, 0, "ear")], (0, 0, 0.45)),
+ ("right_ear", "head", (-3, -8.5, -1.5), [("ear", -3, -0.5, -1, 3, 1, 2, 0, "ear")], (0, 0, -0.45)),
+ ("left_antler", "head", (1.8, -9, -2), [("stem", -0.5, -4, -0.5, 1, 4, 1, 0, "antler"), ("tine", -0.5, -3, -1.5, 1, 1, 1, 0, "antler_tip"), ("top", -0.5, -5, -0.5, 1, 1, 1, -0.05, "antler_tip")], (0, 0, 0.3)),
+ ("right_antler", "head", (-1.8, -9, -2), [("stem", -0.5, -4, -0.5, 1, 4, 1, 0, "antler"), ("tine", -0.5, -3, -1.5, 1, 1, 1, 0, "antler_tip"), ("top", -0.5, -5, -0.5, 1, 1, 1, -0.05, "antler_tip")], (0, 0, -0.3)),
+ ("left_lights", "left_antler", (0, 0, 0), [("wire", -0.5, -2.2, -0.5, 1, 1, 1, 0.12, "wire")], (0, 0, 0)),
+ ("right_lights", "right_antler", (0, 0, 0), [("wire", -0.5, -2.2, -0.5, 1, 1, 1, 0.12, "wire")], (0, 0, 0)),
+ ("left_bulbs", "left_antler", (0, 0, 0), [("b1", 0.35, -2.15, -0.5, 1, 1, 1, -0.3, "bulb_red"), ("b2", -0.5, -4.3, -1.05, 1, 1, 1, -0.3, "bulb_yellow")], (0, 0, 0)),
+ ("right_bulbs", "right_antler", (0, 0, 0), [("b1", -1.35, -2.15, -0.5, 1, 1, 1, -0.3, "bulb_green"), ("b2", -0.5, -4.3, -1.05, 1, 1, 1, -0.3, "bulb_blue")], (0, 0, 0)),
+ ("left_bulb_glow", "left_antler", (0, 0, 0), [("b1", 0.35, -2.15, -0.5, 1, 1, 1, -0.22, "bulb_red"), ("b2", -0.5, -4.3, -1.05, 1, 1, 1, -0.22, "bulb_yellow")], (0, 0, 0)),
+ ("right_bulb_glow", "right_antler", (0, 0, 0), [("b1", -1.35, -2.15, -0.5, 1, 1, 1, -0.22, "bulb_green"), ("b2", -0.5, -4.3, -1.05, 1, 1, 1, -0.22, "bulb_blue")], (0, 0, 0)),
+ ("left_front_leg", "root", (2, 19, -2.5), [("leg", -1.5, 0, -1.5, 3, 5, 3, 0, "leg")], (0, 0, 0)),
+ ("right_front_leg", "root", (-2, 19, -2.5), [("leg", -1.5, 0, -1.5, 3, 5, 3, 0, "leg")], (0, 0, 0)),
+ ("left_hind_leg", "root", (2, 19, 3.5), [("leg", -1.5, 0, -1.5, 3, 5, 3, 0, "leg")], (0, 0, 0)),
+ ("right_hind_leg", "root", (-2, 19, 3.5), [("leg", -1.5, 0, -1.5, 3, 5, 3, 0, "leg")], (0, 0, 0)),
 ]
 
 import math
@@ -88,14 +90,14 @@ def paint(painter, u, v, w, h, d):
             return jitter(LIGHT if yy == hh - 1 else BROWN)
         all_faces(f)
     elif painter == "tail":
-        all_faces(lambda k, xx, yy, ww, hh: jitter((240, 232, 220), 5) if k in ("bottom", "back", "front") else jitter(BROWN))
+        all_faces(lambda k, xx, yy, ww, hh: jitter((244, 238, 228) if (xx + yy) % 3 else (222, 212, 198), 4) if k != "top" or yy > 0 else jitter(BROWN))
     elif painter == "neck":
         all_faces(lambda k, xx, yy, ww, hh: jitter(CREAM, 6) if k == "front" or (k in ("side_a", "side_b") and yy >= 2) else jitter(BROWN))
     elif painter == "skull":
         def f(k, xx, yy, ww, hh):
             if k == "front":
-                if yy == 1 and xx in (0, ww - 1): return (24, 16, 14, 255)
-                if yy == 0 and xx in (0, ww - 1): return jitter(DARK, 4)
+                if yy == 1 and xx in (1, ww - 2): return (24, 16, 14, 255)
+                if yy == 0 and xx in (1, ww - 2): return jitter(DARK, 4)
                 return jitter(BROWN)
             if k == "top": return jitter(DARK if 1 <= xx <= ww - 2 and yy <= 2 else BROWN)
             if k == "bottom": return jitter(CREAM, 6)
@@ -114,6 +116,10 @@ def paint(painter, u, v, w, h, d):
             if k == "front" and xx == 0 and yy == 0: return (255, 160, 150, 255)
             return jitter((214, 34, 34), 8)
         all_faces(f)
+    elif painter == "ruff":
+        all_faces(lambda k, xx, yy, ww, hh: jitter((236, 222, 200) if (xx * 7 + yy * 3) % 5 else (210, 192, 166), 6))
+    elif painter == "tuft":
+        all_faces(lambda k, xx, yy, ww, hh: jitter((214, 190, 160) if (xx + yy) % 2 else (176, 140, 104), 5))
     elif painter == "halo":
         all_faces(lambda *a: (255, 80, 60, 255))
     elif painter == "lid":

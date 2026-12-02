@@ -14,7 +14,8 @@ public enum CompanionType {
 	RABBIT("rabbit", Pose.LOAF, Pose.LOAF, false, 1.0F, "entity.rabbit.ambient", "entity.rabbit.ambient"),
 	// the vanilla sitting / lying-on-back poses of the baby panda look distorted, so it gets our own poses
 	PANDA("panda", Pose.LOAF, Pose.SPLOOT, false, 2.0F, "entity.panda.ambient", "entity.panda.eat"),
-	// Minecraft has no reindeer: an own model on top of an invisible baby goat (only used for movement and collision).
+	// Minecraft has no reindeer: an own model on top of an invisible grown-up goat (only used for movement and collision,
+	// its 0.9 x 1.3 hitbox matches the size of the reindeer model).
 	// LOAF = sitting, SPLOOT = lying, both drawn by the reindeer model itself.
 	REINDEER("reindeer", "goat", Pose.LOAF, Pose.SPLOOT, false, 0.0F, "entity.goat.ambient", "entity.goat.ambient");
 
@@ -59,6 +60,11 @@ public enum CompanionType {
 	/** The vanilla entity used underneath (for the reindeer: a baby goat that is never drawn). */
 	public String entityId() {
 		return entityId;
+	}
+
+	/** The entity underneath is a baby (all real animals) or grown up (the reindeer, to get a fitting hitbox). */
+	public boolean babyEntity() {
+		return this != REINDEER;
 	}
 
 	/** Our own model instead of the vanilla one. */

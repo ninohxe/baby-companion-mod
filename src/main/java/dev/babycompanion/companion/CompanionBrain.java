@@ -635,7 +635,7 @@ public final class CompanionBrain {
 	private Vec3 headTop() {
 		float yaw = mob.getYHeadRot() * Mth.DEG_TO_RAD;
 		double forward = mob.getBbWidth() * 0.35;
-		return new Vec3(mob.getX() - Mth.sin(yaw) * forward, mob.getY() + mob.getBbHeight() * 0.8, mob.getZ() + Mth.cos(yaw) * forward);
+		return new Vec3(mob.getX() - Mth.sin(yaw) * forward, mob.getY() + mob.getBbHeight() * (type.isReindeer() ? 0.5 : 0.8), mob.getZ() + Mth.cos(yaw) * forward);
 	}
 
 	/** Returns the point the companion should walk to right now (next path node or the final target). */

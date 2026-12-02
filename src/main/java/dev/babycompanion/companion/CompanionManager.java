@@ -171,7 +171,7 @@ public final class CompanionManager {
 			return null;
 		}
 		if (mob instanceof AgeableMob ageable) {
-			ageable.setBaby(true);
+			ageable.setBaby(companionType.babyEntity());
 		}
 		return mob;
 	}

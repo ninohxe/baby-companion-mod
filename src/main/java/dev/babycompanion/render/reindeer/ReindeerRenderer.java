@@ -19,19 +19,19 @@ import net.minecraft.world.item.DyeColor;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Draws the companion as a baby reindeer. The entity underneath is an invisible baby goat (movement and collision);
+ * Draws the companion as a baby reindeer. The entity underneath is an invisible grown-up goat (movement and collision: 0.9 x 1.3 blocks, about the size of this model);
  * {@code EntityRenderDispatcherMixin} hands it to this renderer instead of the goat renderer.
  */
 public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, ReindeerModel> {
 	public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("baby-companion", "textures/entity/reindeer.png");
-	/** Size of the drawn model, independent of the goat's own baby scale. */
-	private static final float MODEL_SCALE = 0.8F;
+	/** Size of the drawn model: the top of the head is about 1.3 blocks high (19 model pixels). */
+	private static final float MODEL_SCALE = 1.3F * 16.0F / 19.0F;
 	private static final int FULL_BRIGHT = 0xF000F0;
 
 	private static @Nullable ReindeerRenderer instance;
 
 	public ReindeerRenderer(EntityRendererProvider.Context context) {
-		super(context, new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.BODY), 0.3F);
+		super(context, new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.BODY), 0.5F);
 		ReindeerModel dyed = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.DYED);
 		ReindeerModel nose = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.NOSE_GLOW);
 		ReindeerModel halo = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.NOSE_HALO);

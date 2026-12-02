@@ -11,7 +11,7 @@ Client-side Fabric mod for **Minecraft 26.3**: a little baby animal keeps you co
 - Right-click: pet it (hearts, squish). Shift + right-click: pick it up (cuddle in your arms or lift it up high), shift + right-click again to put it down (can be switched off)
 - Collar (cat, wolf) or triangle neck scarf (all others except the chick) in 16 colours, picked from a colour wheel
 - 13 hats, scaled to the size of the animal's head
-- Reindeer calf: own model and texture made for this mod. Wears a random mix of harness with bell, scarf, fairy lights in the antlers and saddle blanket (dyed with the colour wheel, mixed anew every time it appears); variant "Red nose" with a softly glowing nose. It can be petted every 10 seconds and happily shakes its head afterwards (no cushion, ball, carrying or hats)
+- Reindeer calf: own chubby, fluffy model and texture made for this mod, about 1.3 blocks tall (head), with a matching hitbox. Wears a random mix of harness with bell, scarf, fairy lights in the antlers and saddle blanket (dyed with the colour wheel, mixed anew every time it appears); variant "Red nose" with a softly glowing nose. It can be petted every 10 seconds and happily shakes its head afterwards (no cushion, ball, carrying or hats)
 - Settings screen via ModMenu (drop-down lists, colour wheel, live preview), stored in `config/baby-companion.json`
 
 ## Install
