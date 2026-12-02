@@ -371,8 +371,8 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(2);
 			context.getInput().releaseShift();
-			boolean held = context.computeOnClient(mc -> CompanionManager.brain().isHeld());
-			log("reindeer picked up: " + held + (held ? " FAILED" : " OK"));
+			boolean reindeerHeld = context.computeOnClient(mc -> CompanionManager.brain().isHeld());
+			log("reindeer picked up: " + reindeerHeld + (reindeerHeld ? " FAILED" : " OK"));
 			CompanionManager.setFrozen(false);
 			context.waitTicks(100);
 			log("reindeer cushion/ball after a while: " + context.computeOnClient(mc -> WorldProps.cushion() + " / " + WorldProps.ball()));
