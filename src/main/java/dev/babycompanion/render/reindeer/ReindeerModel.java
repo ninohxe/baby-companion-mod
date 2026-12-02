@@ -26,6 +26,8 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		DYED,
 		/** Only the glowing red nose. */
 		NOSE_GLOW,
+		/** Only the soft light around the red nose. */
+		NOSE_HALO,
 		/** Only the glowing light bulbs. */
 		LIGHTS_GLOW
 	}
@@ -39,6 +41,10 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 	private final ModelPart head;
 	private final ModelPart nose;
 	private final ModelPart redNose;
+	private final ModelPart noseLight;
+	private final ModelPart noseHalo;
+	private final ModelPart leftBulbGlow;
+	private final ModelPart rightBulbGlow;
 	private final ModelPart eyelids;
 	private final ModelPart scarf;
 	private final ModelPart leftEar;
@@ -69,6 +75,8 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		this.head = root.getChild("head");
 		this.nose = head.getChild("nose");
 		this.redNose = head.getChild("red_nose");
+		this.noseLight = head.getChild("nose_light");
+		this.noseHalo = head.getChild("nose_halo");
 		this.eyelids = head.getChild("eyelids");
 		this.scarf = head.getChild("scarf");
 		this.leftEar = head.getChild("left_ear");
@@ -79,6 +87,8 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		this.rightLights = rightAntler.getChild("right_lights");
 		this.leftBulbs = leftAntler.getChild("left_bulbs");
 		this.rightBulbs = rightAntler.getChild("right_bulbs");
+		this.leftBulbGlow = leftAntler.getChild("left_bulb_glow");
+		this.rightBulbGlow = rightAntler.getChild("right_bulb_glow");
 		this.leftFrontLeg = root.getChild("left_front_leg");
 		this.rightFrontLeg = root.getChild("right_front_leg");
 		this.leftHindLeg = root.getChild("left_hind_leg");
@@ -112,48 +122,62 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 				.texOffs(12, 12).addBox(-1.5F, -6.5F, -7.0F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 16.5F, -3.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition nose = head.addOrReplaceChild("nose", CubeListBuilder.create()
-				.texOffs(40, 24).addBox(-1.0F, -6.4F, -7.6F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)),
+				.texOffs(52, 24).addBox(-1.0F, -6.4F, -7.6F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rednose = head.addOrReplaceChild("red_nose", CubeListBuilder.create()
 				.texOffs(14, 24).addBox(-1.0F, -6.8F, -8.0F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.05F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+		PartDefinition noselight = head.addOrReplaceChild("nose_light", CubeListBuilder.create()
+				.texOffs(20, 24).addBox(-1.0F, -6.8F, -8.0F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.1F)),
+				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+		PartDefinition nosehalo = head.addOrReplaceChild("nose_halo", CubeListBuilder.create()
+				.texOffs(26, 24).addBox(-1.0F, -6.8F, -8.0F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.6F)),
+				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition eyelids = head.addOrReplaceChild("eyelids", CubeListBuilder.create()
-				.texOffs(24, 27).addBox(-2.5F, -6.5F, -4.02F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F))
-				.texOffs(26, 27).addBox(1.5F, -6.5F, -4.02F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F)),
+				.texOffs(52, 27).addBox(-2.5F, -6.5F, -4.02F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F))
+				.texOffs(54, 27).addBox(1.5F, -6.5F, -4.02F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition scarf = head.addOrReplaceChild("scarf", CubeListBuilder.create()
 				.texOffs(12, 19).addBox(-1.5F, -1.2F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(0.35F))
 				.texOffs(32, 19).addBox(0.3F, 0.6F, -2.3F, 2.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition leftear = head.addOrReplaceChild("left_ear", CubeListBuilder.create()
-				.texOffs(20, 24).addBox(0.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
+				.texOffs(32, 24).addBox(0.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(2.5F, -7.0F, -1.5F, 0.0F, 0.0F, 0.45F));
 		PartDefinition rightear = head.addOrReplaceChild("right_ear", CubeListBuilder.create()
-				.texOffs(30, 24).addBox(-3.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
+				.texOffs(42, 24).addBox(-3.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(-2.5F, -7.0F, -1.5F, 0.0F, 0.0F, -0.45F));
 		PartDefinition leftantler = head.addOrReplaceChild("left_antler", CubeListBuilder.create()
 				.texOffs(38, 19).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(46, 24).addBox(-0.5F, -2.2F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(50, 24).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
+				.texOffs(58, 24).addBox(-0.5F, -2.2F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(0, 27).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
 				PartPose.offsetAndRotation(1.5F, -7.5F, -2.0F, 0.0F, 0.0F, 0.3F));
 		PartDefinition rightantler = head.addOrReplaceChild("right_antler", CubeListBuilder.create()
 				.texOffs(42, 19).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(54, 24).addBox(-0.5F, -2.2F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(58, 24).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
+				.texOffs(4, 27).addBox(-0.5F, -2.2F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(8, 27).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
 				PartPose.offsetAndRotation(-1.5F, -7.5F, -2.0F, 0.0F, 0.0F, -0.3F));
 		PartDefinition leftlights = leftantler.addOrReplaceChild("left_lights", CubeListBuilder.create()
-				.texOffs(0, 27).addBox(-0.5F, -1.6F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
+				.texOffs(12, 27).addBox(-0.5F, -1.6F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rightlights = rightantler.addOrReplaceChild("right_lights", CubeListBuilder.create()
-				.texOffs(4, 27).addBox(-0.5F, -1.6F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
+				.texOffs(16, 27).addBox(-0.5F, -1.6F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition leftbulbs = leftantler.addOrReplaceChild("left_bulbs", CubeListBuilder.create()
-				.texOffs(8, 27).addBox(0.35F, -1.55F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
-				.texOffs(12, 27).addBox(-0.5F, -2.75F, -1.2F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
+				.texOffs(20, 27).addBox(0.35F, -1.55F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
+				.texOffs(24, 27).addBox(-0.5F, -2.75F, -1.2F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rightbulbs = rightantler.addOrReplaceChild("right_bulbs", CubeListBuilder.create()
-				.texOffs(16, 27).addBox(-1.35F, -1.55F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
-				.texOffs(20, 27).addBox(-0.5F, -2.75F, -1.2F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
+				.texOffs(28, 27).addBox(-1.35F, -1.55F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
+				.texOffs(32, 27).addBox(-0.5F, -2.75F, -1.2F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
+				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+		PartDefinition leftbulbglow = leftantler.addOrReplaceChild("left_bulb_glow", CubeListBuilder.create()
+				.texOffs(36, 27).addBox(0.35F, -1.55F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F))
+				.texOffs(40, 27).addBox(-0.5F, -2.75F, -1.2F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F)),
+				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+		PartDefinition rightbulbglow = rightantler.addOrReplaceChild("right_bulb_glow", CubeListBuilder.create()
+				.texOffs(44, 27).addBox(-1.35F, -1.55F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F))
+				.texOffs(48, 27).addBox(-0.5F, -2.75F, -1.2F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition leftfrontleg = root.addOrReplaceChild("left_front_leg", CubeListBuilder.create()
 				.texOffs(24, 12).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(0.0F)),
@@ -239,11 +263,14 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 	/** Lying on the belly with all legs folded; when asleep the head rests low and turned to the side. */
 	private void lie(float t, boolean sleeping) {
 		body.y += 3.4F * t;
-		head.y += (sleeping ? 4.6F : 3.0F) * t;
+		head.y += (sleeping ? 6.0F : 3.0F) * t;
 		if (sleeping) {
-			head.xRot = Mth.lerp(t, head.xRot, 0.55F);
-			head.yRot = Mth.lerp(t, head.yRot, 0.65F);
-			head.z += 0.6F * t;
+			// curled up: the head turns back and rests on the side of the body, like sleeping deer do
+			head.xRot = Mth.lerp(t, head.xRot, 0.25F);
+			head.yRot = Mth.lerp(t, head.yRot, 2.1F);
+			head.zRot = Mth.lerp(t, head.zRot, -0.35F);
+			head.x -= 1.0F * t;
+			head.z += 1.5F * t;
 		}
 		for (ModelPart leg : List.of(leftFrontLeg, rightFrontLeg)) {
 			leg.y += 3.0F * t;
@@ -273,10 +300,14 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		leftLights.visible = pass == Pass.DYED && lightsOn;
 		rightLights.visible = leftLights.visible;
 		bell.visible = animalPass && harnessOn;
-		leftBulbs.visible = (animalPass || pass == Pass.LIGHTS_GLOW) && lightsOn;
+		leftBulbs.visible = animalPass && lightsOn;
 		rightBulbs.visible = leftBulbs.visible;
+		leftBulbGlow.visible = pass == Pass.LIGHTS_GLOW && lightsOn;
+		rightBulbGlow.visible = leftBulbGlow.visible;
 		nose.visible = animalPass && !state.redNose;
-		redNose.visible = (animalPass || pass == Pass.NOSE_GLOW) && state.redNose;
+		redNose.visible = animalPass && state.redNose;
+		noseLight.visible = pass == Pass.NOSE_GLOW && state.redNose;
+		noseHalo.visible = pass == Pass.NOSE_HALO && state.redNose;
 		eyelids.visible = animalPass && state.sleeping;
 	}
 

@@ -18,6 +18,8 @@ PARTS = [
    ("snout", -1.5, -6.5, -7, 3, 3, 3, 0, "snout")], (0, 0, 0)),
  ("nose", "head", (0, 0, 0), [("nose", -1, -6.4, -7.6, 2, 1, 1, 0, "nose")], (0, 0, 0)),
  ("red_nose", "head", (0, 0, 0), [("red_nose", -1, -6.8, -8.0, 2, 2, 1, 0.05, "red_nose")], (0, 0, 0)),
+ ("nose_light", "head", (0, 0, 0), [("nose_light", -1, -6.8, -8.0, 2, 2, 1, 0.1, "red_nose")], (0, 0, 0)),
+ ("nose_halo", "head", (0, 0, 0), [("nose_halo", -1, -6.8, -8.0, 2, 2, 1, 0.6, "halo")], (0, 0, 0)),
  ("eyelids", "head", (0, 0, 0), [("lid_r", -2.5, -6.5, -4.02, 1, 1, 0, 0, "lid"), ("lid_l", 1.5, -6.5, -4.02, 1, 1, 0, 0, "lid")], (0, 0, 0)),
  ("scarf", "head", (0, 0, 0), [("ring", -1.5, -1.2, -1.5, 3, 2, 3, 0.35, "scarf"), ("end", 0.3, 0.6, -2.3, 2, 3, 1, 0, "scarf_end")], (0, 0, 0)),
  ("left_ear", "head", (2.5, -7, -1.5), [("ear", 0, -0.5, -1, 3, 1, 2, 0, "ear")], (0, 0, 0.45)),
@@ -28,6 +30,8 @@ PARTS = [
  ("right_lights", "right_antler", (0, 0, 0), [("wire", -0.5, -1.6, -0.5, 1, 1, 1, 0.12, "wire")], (0, 0, 0)),
  ("left_bulbs", "left_antler", (0, 0, 0), [("b1", 0.35, -1.55, -0.5, 1, 1, 1, -0.3, "bulb_red"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.3, "bulb_yellow")], (0, 0, 0)),
  ("right_bulbs", "right_antler", (0, 0, 0), [("b1", -1.35, -1.55, -0.5, 1, 1, 1, -0.3, "bulb_green"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.3, "bulb_blue")], (0, 0, 0)),
+ ("left_bulb_glow", "left_antler", (0, 0, 0), [("b1", 0.35, -1.55, -0.5, 1, 1, 1, -0.22, "bulb_red"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.22, "bulb_yellow")], (0, 0, 0)),
+ ("right_bulb_glow", "right_antler", (0, 0, 0), [("b1", -1.35, -1.55, -0.5, 1, 1, 1, -0.22, "bulb_green"), ("b2", -0.5, -2.75, -1.2, 1, 1, 1, -0.22, "bulb_blue")], (0, 0, 0)),
  ("left_front_leg", "root", (1.4, 20, -2.5), [("leg", -1, 0, -1, 2, 4, 2, 0, "leg")], (0, 0, 0)),
  ("right_front_leg", "root", (-1.4, 20, -2.5), [("leg", -1, 0, -1, 2, 4, 2, 0, "leg")], (0, 0, 0)),
  ("left_hind_leg", "root", (1.4, 20, 3.5), [("leg", -1, 0, -1, 2, 4, 2, 0, "leg")], (0, 0, 0)),
@@ -110,6 +114,8 @@ def paint(painter, u, v, w, h, d):
             if k == "front" and xx == 0 and yy == 0: return (255, 160, 150, 255)
             return jitter((214, 34, 34), 8)
         all_faces(f)
+    elif painter == "halo":
+        all_faces(lambda *a: (255, 80, 60, 255))
     elif painter == "lid":
         all_faces(lambda k, xx, yy, ww, hh: (82, 52, 36, 255))
     elif painter == "ear":

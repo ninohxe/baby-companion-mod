@@ -34,6 +34,7 @@ public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, Rein
 		super(context, new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.BODY), 0.3F);
 		ReindeerModel dyed = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.DYED);
 		ReindeerModel nose = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.NOSE_GLOW);
+		ReindeerModel halo = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.NOSE_HALO);
 		ReindeerModel lights = new ReindeerModel(ReindeerModel.createBodyLayer().bakeRoot(), ReindeerModel.Pass.LIGHTS_GLOW);
 		addLayer(new RenderLayer<>(this) {
 			@Override
@@ -49,17 +50,20 @@ public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, Rein
 				if (state.isInvisible) {
 					return;
 				}
+				int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
 				if (state.redNose) {
-					// a soft glow that slowly brightens and fades again
-					float pulse = 0.55F + 0.45F * Mth.sin(state.ageInTicks * 0.08F);
-					collector.order(2).submitModel(nose, state, poseStack, RenderTypes.eyes(TEXTURE), FULL_BRIGHT,
-							LivingEntityRenderer.getOverlayCoords(state, 0.0F), grey(pulse), null, state.outlineColor);
+					// the nose shines by itself (also at night) and a soft red light slowly swells and fades around it
+					float pulse = 0.5F + 0.5F * Mth.sin(state.ageInTicks * 0.08F);
+					collector.order(2).submitModel(nose, state, poseStack, RenderTypes.entityTranslucentEmissive(TEXTURE), FULL_BRIGHT, overlay,
+							argb(1.0F, 0.85F + 0.15F * pulse), null, state.outlineColor);
+					collector.order(3).submitModel(halo, state, poseStack, RenderTypes.entityTranslucentEmissive(TEXTURE), FULL_BRIGHT, overlay,
+							argb(0.08F + 0.3F * pulse, 1.0F), null, state.outlineColor);
 				}
 				if (state.has(dev.babycompanion.companion.ReindeerDecorations.LIGHTS)) {
 					// fairy lights twinkle a bit faster
-					float twinkle = 0.45F + 0.55F * Math.abs(Mth.sin(state.ageInTicks * 0.13F));
-					collector.order(2).submitModel(lights, state, poseStack, RenderTypes.eyes(TEXTURE), FULL_BRIGHT,
-							LivingEntityRenderer.getOverlayCoords(state, 0.0F), grey(twinkle), null, state.outlineColor);
+					float twinkle = 0.55F + 0.45F * Math.abs(Mth.sin(state.ageInTicks * 0.13F));
+					collector.order(2).submitModel(lights, state, poseStack, RenderTypes.entityTranslucentEmissive(TEXTURE), FULL_BRIGHT, overlay,
+							argb(twinkle, 1.0F), null, state.outlineColor);
 				}
 			}
 		});
@@ -70,9 +74,10 @@ public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, Rein
 		return instance;
 	}
 
-	private static int grey(float amount) {
-		int v = Mth.clamp((int) (amount * 255.0F), 0, 255);
-		return 0xFF000000 | v << 16 | v << 8 | v;
+	private static int argb(float alpha, float brightness) {
+		int a = Mth.clamp((int) (alpha * 255.0F), 0, 255);
+		int v = Mth.clamp((int) (brightness * 255.0F), 0, 255);
+		return a << 24 | v << 16 | v << 8 | v;
 	}
 
 	@Override
