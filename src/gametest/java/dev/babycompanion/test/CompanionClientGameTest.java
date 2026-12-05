@@ -174,7 +174,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 					mob.setYHeadRot(180.0F);
 					CompanionManager.brain().debugRestOnCushion();
 				});
-				context.getInput().lookAt(0.0F, 28.0F);
+				context.getInput().lookAt(0.0F, 15.0F);
 				CompanionManager.setFrozen(false);
 				context.waitTicks(70);
 				boolean sleeping = context.computeOnClient(mc -> CompanionManager.brain().isSleeping());
@@ -351,11 +351,11 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			}
 			context.runOnClient(mc -> CompanionManager.debugSetReindeerDecorations(ReindeerDecorations.ALL));
 			// further away for the whole animal in view
-			context.getInput().lookAt(0.0F, 28.0F);
+			context.getInput().lookAt(0.0F, 15.0F);
 			for (CompanionPoses.Kind kind : List.of(CompanionPoses.Kind.LIE, CompanionPoses.Kind.SIT)) {
 				context.runOnClient(mc -> {
+					CompanionManager.brain().placeAt(x + 0.5, y, z + 4.5);
 					CompanionManager.brain().debugSetPose(kind);
-					CompanionManager.brain().placeAt(x + 0.5, y, z + 3.6);
 					Mob mob = CompanionManager.entity();
 					mob.setYRot(110.0F);
 					mob.yBodyRot = 110.0F;
@@ -365,8 +365,8 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				context.takeScreenshot("reindeer_wide_" + kind.name().toLowerCase());
 			}
 			context.runOnClient(mc -> {
+				CompanionManager.brain().placeAt(x + 0.5, y, z + 4.5);
 				CompanionManager.brain().debugSetPose(CompanionPoses.Kind.STAND);
-				CompanionManager.brain().placeAt(x + 0.5, y, z + 3.6);
 			});
 			context.waitTicks(20);
 			// calm gestures, half way through
@@ -380,7 +380,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			// both kinds of jumps, hanging in the air
 			for (ReindeerRenderState.HopStyle style : List.of(ReindeerRenderState.HopStyle.PRONK, ReindeerRenderState.HopStyle.LEAP)) {
 				context.runOnClient(mc -> {
-					CompanionManager.brain().placeAt(x + 0.5, y + 0.8, z + 3.6);
+					CompanionManager.brain().placeAt(x + 0.5, y + 0.6, z + 4.5);
 					CompanionManager.brain().debugHopPose(style);
 				});
 				context.waitTicks(8);
