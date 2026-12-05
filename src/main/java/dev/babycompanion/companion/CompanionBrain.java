@@ -920,12 +920,12 @@ public final class CompanionBrain {
 		earVelocity *= 0.72F;
 		earFlop = Mth.clamp(earFlop + earVelocity, -1.2F, 1.2F);
 		airborneO = airborne;
-		airborne += ((mob.onGround() ? 0.0F : 1.0F) - airborne) * 0.5F;
+		airborne += ((mob.onGround() && !debugInAir ? 0.0F : 1.0F) - airborne) * 0.5F;
 		if (mob.onGround() && !wasOnGround && mode == Mode.HOP) {
 			jingle(0.6F); // landing
 		}
 		wasOnGround = mob.onGround();
-		if (mode != Mode.HOP && mob.onGround()) {
+		if (mode != Mode.HOP && mob.onGround() && !debugInAir) {
 			hopStyle = ReindeerRenderState.HopStyle.NONE;
 		}
 		if (gesture != ReindeerRenderState.Gesture.NONE && ++gestureTicks >= gestureLength) {
@@ -1008,7 +1008,10 @@ public final class CompanionBrain {
 	/** Only for the in-game tests: show this kind of jump while hanging in the air (frozen). */
 	public void debugHopPose(ReindeerRenderState.HopStyle style) {
 		hopStyle = style;
+		debugInAir = style != ReindeerRenderState.HopStyle.NONE;
 	}
+
+	private boolean debugInAir;
 
 	/** Only for the in-game tests. */
 	public void debugStartHopping() {
