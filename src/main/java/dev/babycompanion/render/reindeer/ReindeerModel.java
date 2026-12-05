@@ -1,5 +1,6 @@
 package dev.babycompanion.render.reindeer;
 
+import dev.babycompanion.companion.ReindeerDecorations;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,9 +15,9 @@ import java.util.List;
 
 /**
  * Our own baby reindeer (Minecraft has none). Cubes and texture are generated together by tools/reindeer.py.
- * One model class is used in three passes, see {@link Pass}: the animal itself, the dyed decorations and the glowing
- * bits (red nose, fairy lights). All poses are set in {@link #setupAnim}, because models are drawn later than they
- * are submitted.
+ * One model class is used in several passes, see {@link Pass}: the animal itself, the dyed decorations and the
+ * glowing bits (red nose, fairy lights). All poses are set in {@link #setupAnim}, because models are drawn later than
+ * they are submitted. The neck bends at its base and the head at the top of the neck; the legs have knees.
  */
 public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 	public enum Pass {
@@ -38,16 +39,15 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 	private final ModelPart harness;
 	private final ModelPart bell;
 	private final ModelPart blanket;
-	private final ModelPart head;
+	private final ModelPart neck;
 	private final ModelPart ruff;
+	private final ModelPart scarf;
+	private final ModelPart head;
 	private final ModelPart nose;
 	private final ModelPart redNose;
 	private final ModelPart noseLight;
 	private final ModelPart noseHalo;
-	private final ModelPart leftBulbGlow;
-	private final ModelPart rightBulbGlow;
 	private final ModelPart eyelids;
-	private final ModelPart scarf;
 	private final ModelPart leftEar;
 	private final ModelPart rightEar;
 	private final ModelPart leftAntler;
@@ -56,14 +56,18 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 	private final ModelPart rightLights;
 	private final ModelPart leftBulbs;
 	private final ModelPart rightBulbs;
+	private final ModelPart leftBulbGlow;
+	private final ModelPart rightBulbGlow;
 	private final ModelPart leftFrontLeg;
 	private final ModelPart rightFrontLeg;
 	private final ModelPart leftHindLeg;
 	private final ModelPart rightHindLeg;
+	private final ModelPart leftFrontShin;
+	private final ModelPart rightFrontShin;
+	private final ModelPart leftHindShin;
+	private final ModelPart rightHindShin;
 	/** Parts with the animal's own cubes. */
 	private final List<ModelPart> animal;
-	/** Parts that are dyed. */
-	private final List<ModelPart> dyed;
 
 	public ReindeerModel(ModelPart root, Pass pass) {
 		super(root);
@@ -73,14 +77,15 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		this.harness = body.getChild("harness");
 		this.bell = body.getChild("bell");
 		this.blanket = body.getChild("blanket");
-		this.head = root.getChild("head");
-		this.ruff = head.getChild("ruff");
+		this.neck = root.getChild("neck");
+		this.ruff = neck.getChild("ruff");
+		this.scarf = neck.getChild("scarf");
+		this.head = neck.getChild("head");
 		this.nose = head.getChild("nose");
 		this.redNose = head.getChild("red_nose");
 		this.noseLight = head.getChild("nose_light");
 		this.noseHalo = head.getChild("nose_halo");
 		this.eyelids = head.getChild("eyelids");
-		this.scarf = head.getChild("scarf");
 		this.leftEar = head.getChild("left_ear");
 		this.rightEar = head.getChild("right_ear");
 		this.leftAntler = head.getChild("left_antler");
@@ -95,8 +100,12 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		this.rightFrontLeg = root.getChild("right_front_leg");
 		this.leftHindLeg = root.getChild("left_hind_leg");
 		this.rightHindLeg = root.getChild("right_hind_leg");
-		this.animal = List.of(body, tail, head, ruff, leftEar, rightEar, leftAntler, rightAntler, leftFrontLeg, rightFrontLeg, leftHindLeg, rightHindLeg);
-		this.dyed = List.of(harness, blanket, scarf, leftLights, rightLights);
+		this.leftFrontShin = leftFrontLeg.getChild("left_front_shin");
+		this.rightFrontShin = rightFrontLeg.getChild("right_front_shin");
+		this.leftHindShin = leftHindLeg.getChild("left_hind_shin");
+		this.rightHindShin = rightHindLeg.getChild("right_hind_shin");
+		this.animal = List.of(body, tail, neck, ruff, head, leftEar, rightEar, leftAntler, rightAntler, leftFrontLeg, rightFrontLeg, leftHindLeg,
+				rightHindLeg, leftFrontShin, rightFrontShin, leftHindShin, rightHindShin);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -106,97 +115,111 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 				.texOffs(0, 0).addBox(-3.5F, -3.0F, -5.0F, 7.0F, 6.0F, 10.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 16.0F, 0.5F, 0.0F, 0.0F, 0.0F));
 		PartDefinition tail = body.addOrReplaceChild("tail", CubeListBuilder.create()
-				.texOffs(30, 33).addBox(-1.5F, -1.0F, -0.5F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)),
+				.texOffs(36, 32).addBox(-1.5F, -1.0F, -0.5F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, -2.5F, 5.0F, 0.5F, 0.0F, 0.0F));
 		PartDefinition harness = body.addOrReplaceChild("harness", CubeListBuilder.create()
-				.texOffs(48, 25).addBox(-3.5F, -3.0F, -2.5F, 7.0F, 6.0F, 1.0F, new CubeDeformation(0.25F))
-				.texOffs(0, 39).addBox(-3.5F, -0.5F, -5.0F, 7.0F, 1.0F, 2.0F, new CubeDeformation(0.26F)),
+				.texOffs(0, 25).addBox(-3.5F, -3.0F, -2.5F, 7.0F, 6.0F, 1.0F, new CubeDeformation(0.25F))
+				.texOffs(0, 43).addBox(-3.5F, -0.5F, -5.0F, 7.0F, 1.0F, 2.0F, new CubeDeformation(0.26F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition bell = body.addOrReplaceChild("bell", CubeListBuilder.create()
-				.texOffs(48, 33).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.1F)),
+				.texOffs(48, 38).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.1F)),
 				PartPose.offsetAndRotation(0.0F, 1.0F, -5.4F, 0.0F, 0.0F, 0.0F));
 		PartDefinition blanket = body.addOrReplaceChild("blanket", CubeListBuilder.create()
 				.texOffs(0, 16).addBox(-3.5F, -3.0F, -1.5F, 7.0F, 4.0F, 5.0F, new CubeDeformation(0.3F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
-		PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
-				.texOffs(24, 16).addBox(-2.0F, -4.0F, -2.0F, 4.0F, 5.0F, 4.0F, new CubeDeformation(0.0F))
-				.texOffs(34, 0).addBox(-3.0F, -9.0F, -4.5F, 6.0F, 5.0F, 6.0F, new CubeDeformation(0.0F))
-				.texOffs(0, 33).addBox(-2.0F, -7.0F, -7.5F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.0F))
-				.texOffs(18, 39).addBox(-1.0F, -10.0F, -2.5F, 2.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
+		PartDefinition neck = root.addOrReplaceChild("neck", CubeListBuilder.create()
+				.texOffs(24, 16).addBox(-2.0F, -4.0F, -2.0F, 4.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 14.0F, -4.0F, 0.0F, 0.0F, 0.0F));
-		PartDefinition ruff = head.addOrReplaceChild("ruff", CubeListBuilder.create()
+		PartDefinition ruff = neck.addOrReplaceChild("ruff", CubeListBuilder.create()
 				.texOffs(40, 16).addBox(-2.5F, -1.5F, -2.6F, 5.0F, 3.0F, 5.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+		PartDefinition scarf = neck.addOrReplaceChild("scarf", CubeListBuilder.create()
+				.texOffs(16, 25).addBox(-2.0F, -2.8F, -2.0F, 4.0F, 2.0F, 4.0F, new CubeDeformation(0.35F))
+				.texOffs(56, 38).addBox(0.5F, -1.2F, -3.0F, 2.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)),
+				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+		PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create()
+				.texOffs(34, 0).addBox(-3.0F, -5.5F, -4.5F, 6.0F, 5.0F, 6.0F, new CubeDeformation(0.0F))
+				.texOffs(32, 25).addBox(-2.0F, -3.5F, -7.5F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.0F))
+				.texOffs(18, 43).addBox(-1.0F, -6.5F, -2.5F, 2.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
+				PartPose.offsetAndRotation(0.0F, -3.5F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition nose = head.addOrReplaceChild("nose", CubeListBuilder.create()
-				.texOffs(0, 42).addBox(-1.0F, -6.9F, -8.1F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)),
+				.texOffs(0, 46).addBox(-1.0F, -3.4F, -8.1F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rednose = head.addOrReplaceChild("red_nose", CubeListBuilder.create()
-				.texOffs(26, 39).addBox(-1.0F, -7.2F, -8.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.05F)),
+				.texOffs(26, 43).addBox(-1.0F, -3.7F, -8.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.05F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition noselight = head.addOrReplaceChild("nose_light", CubeListBuilder.create()
-				.texOffs(32, 39).addBox(-1.0F, -7.2F, -8.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.1F)),
+				.texOffs(32, 43).addBox(-1.0F, -3.7F, -8.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.1F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition nosehalo = head.addOrReplaceChild("nose_halo", CubeListBuilder.create()
-				.texOffs(38, 39).addBox(-1.0F, -7.2F, -8.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.6F)),
+				.texOffs(38, 43).addBox(-1.0F, -3.7F, -8.5F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.6F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition eyelids = head.addOrReplaceChild("eyelids", CubeListBuilder.create()
-				.texOffs(62, 42).addBox(-2.0F, -8.0F, -4.52F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F))
-				.texOffs(0, 44).addBox(1.0F, -8.0F, -4.52F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F)),
-				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
-		PartDefinition scarf = head.addOrReplaceChild("scarf", CubeListBuilder.create()
-				.texOffs(14, 33).addBox(-2.0F, -2.8F, -2.0F, 4.0F, 2.0F, 4.0F, new CubeDeformation(0.35F))
-				.texOffs(56, 33).addBox(0.5F, -1.2F, -3.0F, 2.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)),
+				.texOffs(62, 46).addBox(-2.0F, -4.5F, -4.52F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F))
+				.texOffs(0, 48).addBox(1.0F, -4.5F, -4.52F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition leftear = head.addOrReplaceChild("left_ear", CubeListBuilder.create()
-				.texOffs(44, 39).addBox(0.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
-				PartPose.offsetAndRotation(3.0F, -8.5F, -1.5F, 0.0F, 0.0F, 0.45F));
+				.texOffs(44, 43).addBox(0.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
+				PartPose.offsetAndRotation(3.0F, -5.0F, -1.5F, 0.0F, 0.0F, 0.45F));
 		PartDefinition rightear = head.addOrReplaceChild("right_ear", CubeListBuilder.create()
-				.texOffs(54, 39).addBox(-3.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
-				PartPose.offsetAndRotation(-3.0F, -8.5F, -1.5F, 0.0F, 0.0F, -0.45F));
+				.texOffs(54, 43).addBox(-3.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
+				PartPose.offsetAndRotation(-3.0F, -5.0F, -1.5F, 0.0F, 0.0F, -0.45F));
 		PartDefinition leftantler = head.addOrReplaceChild("left_antler", CubeListBuilder.create()
-				.texOffs(40, 33).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(6, 42).addBox(-0.5F, -3.0F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(10, 42).addBox(-0.5F, -5.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
-				PartPose.offsetAndRotation(1.8F, -9.0F, -2.0F, 0.0F, 0.0F, 0.3F));
+				.texOffs(46, 32).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(6, 46).addBox(-0.5F, -3.0F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(10, 46).addBox(-0.5F, -5.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
+				PartPose.offsetAndRotation(1.8F, -5.5F, -2.0F, 0.0F, 0.0F, 0.3F));
 		PartDefinition rightantler = head.addOrReplaceChild("right_antler", CubeListBuilder.create()
-				.texOffs(44, 33).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(14, 42).addBox(-0.5F, -3.0F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
-				.texOffs(18, 42).addBox(-0.5F, -5.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
-				PartPose.offsetAndRotation(-1.8F, -9.0F, -2.0F, 0.0F, 0.0F, -0.3F));
+				.texOffs(50, 32).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(14, 46).addBox(-0.5F, -3.0F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(18, 46).addBox(-0.5F, -5.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
+				PartPose.offsetAndRotation(-1.8F, -5.5F, -2.0F, 0.0F, 0.0F, -0.3F));
 		PartDefinition leftlights = leftantler.addOrReplaceChild("left_lights", CubeListBuilder.create()
-				.texOffs(22, 42).addBox(-0.5F, -2.2F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
+				.texOffs(22, 46).addBox(-0.5F, -2.2F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rightlights = rightantler.addOrReplaceChild("right_lights", CubeListBuilder.create()
-				.texOffs(26, 42).addBox(-0.5F, -2.2F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
+				.texOffs(26, 46).addBox(-0.5F, -2.2F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.12F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition leftbulbs = leftantler.addOrReplaceChild("left_bulbs", CubeListBuilder.create()
-				.texOffs(30, 42).addBox(0.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
-				.texOffs(34, 42).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
+				.texOffs(30, 46).addBox(0.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
+				.texOffs(34, 46).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rightbulbs = rightantler.addOrReplaceChild("right_bulbs", CubeListBuilder.create()
-				.texOffs(38, 42).addBox(-1.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
-				.texOffs(42, 42).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
+				.texOffs(38, 46).addBox(-1.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F))
+				.texOffs(42, 46).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.3F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition leftbulbglow = leftantler.addOrReplaceChild("left_bulb_glow", CubeListBuilder.create()
-				.texOffs(46, 42).addBox(0.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F))
-				.texOffs(50, 42).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F)),
+				.texOffs(46, 46).addBox(0.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F))
+				.texOffs(50, 46).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rightbulbglow = rightantler.addOrReplaceChild("right_bulb_glow", CubeListBuilder.create()
-				.texOffs(54, 42).addBox(-1.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F))
-				.texOffs(58, 42).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F)),
+				.texOffs(54, 46).addBox(-1.35F, -2.15F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F))
+				.texOffs(58, 46).addBox(-0.5F, -4.3F, -1.05F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.22F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition leftfrontleg = root.addOrReplaceChild("left_front_leg", CubeListBuilder.create()
-				.texOffs(0, 25).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 5.0F, 3.0F, new CubeDeformation(0.0F)),
+				.texOffs(46, 25).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(2.0F, 19.0F, -2.5F, 0.0F, 0.0F, 0.0F));
+		PartDefinition leftfrontshin = leftfrontleg.addOrReplaceChild("left_front_shin", CubeListBuilder.create()
+				.texOffs(0, 38).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(-0.02F)),
+				PartPose.offsetAndRotation(0.0F, 3.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition rightfrontleg = root.addOrReplaceChild("right_front_leg", CubeListBuilder.create()
-				.texOffs(12, 25).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 5.0F, 3.0F, new CubeDeformation(0.0F)),
+				.texOffs(0, 32).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(-2.0F, 19.0F, -2.5F, 0.0F, 0.0F, 0.0F));
+		PartDefinition rightfrontshin = rightfrontleg.addOrReplaceChild("right_front_shin", CubeListBuilder.create()
+				.texOffs(12, 38).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(-0.02F)),
+				PartPose.offsetAndRotation(0.0F, 3.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition lefthindleg = root.addOrReplaceChild("left_hind_leg", CubeListBuilder.create()
-				.texOffs(24, 25).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 5.0F, 3.0F, new CubeDeformation(0.0F)),
+				.texOffs(12, 32).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(2.0F, 19.0F, 3.5F, 0.0F, 0.0F, 0.0F));
+		PartDefinition lefthindshin = lefthindleg.addOrReplaceChild("left_hind_shin", CubeListBuilder.create()
+				.texOffs(24, 38).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(-0.02F)),
+				PartPose.offsetAndRotation(0.0F, 3.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition righthindleg = root.addOrReplaceChild("right_hind_leg", CubeListBuilder.create()
-				.texOffs(36, 25).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 5.0F, 3.0F, new CubeDeformation(0.0F)),
+				.texOffs(24, 32).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(-2.0F, 19.0F, 3.5F, 0.0F, 0.0F, 0.0F));
+		PartDefinition righthindshin = righthindleg.addOrReplaceChild("right_hind_shin", CubeListBuilder.create()
+				.texOffs(36, 38).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(-0.02F)),
+				PartPose.offsetAndRotation(0.0F, 3.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		return LayerDefinition.create(mesh, 64, 64);
 	}
 
@@ -204,20 +227,29 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 	public void setupAnim(ReindeerRenderState state) {
 		super.setupAnim(state);
 		setVisibility(state);
+		float age = state.ageInTicks;
 
-		// walking, like other four-legged animals
+		// walking: legs swing with a little knee bend, the neck nods with every step
 		float pos = state.walkAnimationPos;
 		float speed = Math.min(state.walkAnimationSpeed, 1.0F);
-		leftFrontLeg.xRot = Mth.cos(pos * 0.6662F + Mth.PI) * 1.3F * speed;
-		rightFrontLeg.xRot = Mth.cos(pos * 0.6662F) * 1.3F * speed;
-		leftHindLeg.xRot = Mth.cos(pos * 0.6662F) * 1.3F * speed;
-		rightHindLeg.xRot = Mth.cos(pos * 0.6662F + Mth.PI) * 1.3F * speed;
-		tail.xRot += Mth.cos(pos * 0.6662F) * 0.3F * speed;
+		float phase = pos * 0.6662F;
+		swing(leftFrontLeg, leftFrontShin, phase + Mth.PI, speed);
+		swing(rightFrontLeg, rightFrontShin, phase, speed);
+		swing(leftHindLeg, leftHindShin, phase, speed);
+		swing(rightHindLeg, rightHindShin, phase + Mth.PI, speed);
+		tail.xRot += Mth.cos(phase) * 0.3F * speed;
+		float nod = Mth.sin(phase * 2.0F) * 0.07F * speed;
+		neck.xRot += nod;
+		head.xRot -= nod * 0.6F;
 
-		head.yRot = state.yRot * Mth.DEG_TO_RAD;
-		head.xRot = state.xRot * Mth.DEG_TO_RAD;
+		// looking: the neck takes part of the turn, the head the rest
+		float yaw = state.yRot * Mth.DEG_TO_RAD;
+		float pitch = state.xRot * Mth.DEG_TO_RAD;
+		neck.yRot += yaw * 0.35F;
+		head.yRot += yaw * 0.65F;
+		neck.xRot += pitch * 0.3F;
+		head.xRot += pitch * 0.7F;
 
-		float age = state.ageInTicks;
 		// ears flick now and then, the tail wiggles a little
 		float flick = Mth.sin(age * 0.9F) * Math.max(0.0F, Mth.sin(age * 0.07F) - 0.85F) * 4.0F;
 		leftEar.zRot += flick * 0.3F;
@@ -237,11 +269,22 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 			body.yScale = breath;
 		}
 
+		gesture(state);
+		hop(state);
+
+		// floppy ears: they lag behind every jump and landing
+		float flop = state.earFlop;
+		leftEar.zRot -= flop * 0.9F;
+		rightEar.zRot += flop * 0.9F;
+		leftEar.xRot -= Math.abs(flop) * 0.25F;
+		rightEar.xRot -= Math.abs(flop) * 0.25F;
+
 		if (state.joy >= 0.0F) {
 			// happy head shake after petting: fast, then fading out
 			float j = state.joy;
 			float fade = Mth.sin(j * Mth.PI);
 			head.zRot += Mth.sin(j * Mth.PI * 7.0F) * 0.38F * fade;
+			neck.zRot += Mth.sin(j * Mth.PI * 7.0F + 0.6F) * 0.1F * fade;
 			head.xRot -= 0.25F * fade;
 			leftEar.zRot += Mth.sin(j * Mth.PI * 9.0F) * 0.45F * fade;
 			rightEar.zRot -= Mth.sin(j * Mth.PI * 9.0F) * 0.45F * fade;
@@ -249,12 +292,94 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		}
 	}
 
+	private static void swing(ModelPart leg, ModelPart shin, float phase, float speed) {
+		leg.xRot = Mth.cos(phase) * 1.1F * speed;
+		// the knee bends while the leg swings forward
+		shin.xRot = Math.max(0.0F, Mth.sin(phase)) * 0.7F * speed;
+	}
+
+	/** Calm little things it does now and then: look around, graze, tilt its head at you. */
+	private void gesture(ReindeerRenderState state) {
+		if (state.gesture == ReindeerRenderState.Gesture.NONE) {
+			return;
+		}
+		float p = state.gestureProgress;
+		// ease in during the first fifth, ease out during the last fifth
+		float env = smooth(Math.min(1.0F, Math.min(p, 1.0F - p) * 5.0F));
+		float side = state.gestureSide;
+		switch (state.gesture) {
+			case LOOK -> {
+				neck.yRot += side * 0.45F * env;
+				head.yRot += side * 0.4F * env;
+				neck.xRot -= 0.2F * env;
+				head.xRot -= 0.1F * env;
+				leftEar.zRot -= 0.25F * env; // ears perk up
+				rightEar.zRot += 0.25F * env;
+			}
+			case GRAZE -> {
+				neck.xRot += 1.35F * env;
+				neck.y += 1.0F * env;
+				head.xRot += 0.45F * env;
+				// nibbling in the middle of it
+				head.xRot += Mth.sin(state.ageInTicks * 0.9F) * 0.09F * env * env;
+				leftEar.zRot += 0.15F * env;
+				rightEar.zRot -= 0.15F * env;
+			}
+			case TILT -> {
+				head.zRot += side * 0.42F * env;
+				head.xRot -= 0.12F * env;
+				neck.yRot += side * 0.1F * env;
+				leftEar.zRot -= (side > 0 ? 0.3F : 0.0F) * env;
+				rightEar.zRot += (side < 0 ? 0.3F : 0.0F) * env;
+			}
+			default -> {
+			}
+		}
+	}
+
+	/** Jumping around: stiff-legged bounces (pronking) or long leaps, mixed. */
+	private void hop(ReindeerRenderState state) {
+		float a = smooth(state.airborne);
+		if (a <= 0.0F || state.hopStyle == ReindeerRenderState.HopStyle.NONE) {
+			return;
+		}
+		if (state.hopStyle == ReindeerRenderState.HopStyle.PRONK) {
+			// all four legs stiff and straight, slightly spread, head up and proud
+			for (ModelPart leg : List.of(leftFrontLeg, rightFrontLeg, leftHindLeg, rightHindLeg)) {
+				leg.xRot = Mth.lerp(a, leg.xRot, 0.0F);
+			}
+			for (ModelPart shin : List.of(leftFrontShin, rightFrontShin, leftHindShin, rightHindShin)) {
+				shin.xRot = Mth.lerp(a, shin.xRot, 0.0F);
+			}
+			leftFrontLeg.zRot -= 0.12F * a;
+			rightFrontLeg.zRot += 0.12F * a;
+			leftHindLeg.zRot -= 0.12F * a;
+			rightHindLeg.zRot += 0.12F * a;
+			neck.xRot -= 0.3F * a;
+			tail.xRot -= 0.5F * a;
+		} else {
+			// long leap: front legs reach forward, hind legs push back, the body follows the flight curve
+			float tilt = Mth.clamp(-state.verticalSpeed * 2.2F, -0.4F, 0.4F);
+			body.xRot += tilt * a;
+			neck.xRot += (0.15F + tilt) * a;
+			leftFrontLeg.xRot = Mth.lerp(a, leftFrontLeg.xRot, -1.05F);
+			rightFrontLeg.xRot = Mth.lerp(a, rightFrontLeg.xRot, -0.9F);
+			leftFrontShin.xRot = Mth.lerp(a, leftFrontShin.xRot, 0.7F);
+			rightFrontShin.xRot = Mth.lerp(a, rightFrontShin.xRot, 0.6F);
+			leftHindLeg.xRot = Mth.lerp(a, leftHindLeg.xRot, 0.95F);
+			rightHindLeg.xRot = Mth.lerp(a, rightHindLeg.xRot, 1.05F);
+			leftHindShin.xRot = Mth.lerp(a, leftHindShin.xRot, -0.2F);
+			rightHindShin.xRot = Mth.lerp(a, rightHindShin.xRot, -0.2F);
+			tail.xRot -= 0.3F * a;
+		}
+	}
+
 	/** Sitting like a dog: hind legs folded forward under the body, chest up. */
 	private void sit(float t) {
 		body.xRot = -0.45F * t;
 		body.y += 2.5F * t;
-		head.y += 0.75F * t;
-		head.z += 1.3F * t;
+		neck.y += 0.75F * t;
+		neck.z += 1.3F * t;
 		head.xRot -= 0.1F * t;
 		for (ModelPart leg : List.of(leftFrontLeg, rightFrontLeg)) {
 			leg.y += 0.9F * t;
@@ -267,38 +392,53 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 			leg.z -= 0.8F * t;
 			leg.xRot = Mth.lerp(t, leg.xRot, -1.5F);
 		}
+		leftFrontShin.xRot *= 1.0F - t;
+		rightFrontShin.xRot *= 1.0F - t;
+		leftHindShin.xRot = Mth.lerp(t, leftHindShin.xRot, 0.0F);
+		rightHindShin.xRot = Mth.lerp(t, rightHindShin.xRot, 0.0F);
 	}
 
-	/** Lying on the belly with all legs folded; when asleep the head is curled back onto the side of the body. */
+	/**
+	 * Lying like a real deer: front legs folded at the knee with the hooves pointing back, hind legs folded beside the
+	 * body. When asleep the neck curls back and the head rests on the side of the body.
+	 */
 	private void lie(float t, boolean sleeping) {
 		body.y += 3.5F * t;
-		head.y += (sleeping ? 7.5F : 3.5F) * t;
+		body.zRot += 0.05F * t;
+		neck.y += (sleeping ? 7.5F : 3.5F) * t;
 		if (sleeping) {
-			// curled up: the head turns back and rests on the side of the body, like sleeping deer do
-			head.xRot = Mth.lerp(t, head.xRot, 0.25F);
-			head.yRot = Mth.lerp(t, head.yRot, 2.1F);
-			head.zRot = Mth.lerp(t, head.zRot, -0.35F);
-			head.x -= 1.5F * t;
-			head.z += 1.5F * t;
+			neck.xRot = Mth.lerp(t, neck.xRot, 0.2F);
+			neck.yRot = Mth.lerp(t, neck.yRot, 2.1F);
+			neck.zRot = Mth.lerp(t, neck.zRot, -0.35F);
+			head.xRot = Mth.lerp(t, head.xRot, 0.05F);
+			head.yRot = Mth.lerp(t, head.yRot, 0.0F);
+			neck.x -= 1.5F * t;
+			neck.z += 1.5F * t;
 		}
+		// front: forearm forward and down, shin folded back underneath
 		for (ModelPart leg : List.of(leftFrontLeg, rightFrontLeg)) {
-			leg.y += 3.5F * t;
-			leg.xRot = Mth.lerp(t, leg.xRot, 1.5F);
-			leg.yScale = Mth.lerp(t, 1.0F, 0.8F);
+			leg.y += 3.0F * t;
+			leg.xRot = Mth.lerp(t, leg.xRot, -1.2F);
 		}
-		for (ModelPart leg : List.of(leftHindLeg, rightHindLeg)) {
-			leg.y += 3.5F * t;
-			leg.xRot = Mth.lerp(t, leg.xRot, -1.5F);
-			leg.yScale = Mth.lerp(t, 1.0F, 0.8F);
-		}
+		leftFrontShin.xRot = Mth.lerp(t, leftFrontShin.xRot, 2.4F);
+		rightFrontShin.xRot = Mth.lerp(t, rightFrontShin.xRot, 2.35F);
+		// hind: folded forward and out to the side, the hooves point back again
+		leftHindLeg.y += 3.0F * t;
+		rightHindLeg.y += 3.0F * t;
+		leftHindLeg.xRot = Mth.lerp(t, leftHindLeg.xRot, -1.3F);
+		rightHindLeg.xRot = Mth.lerp(t, rightHindLeg.xRot, -1.25F);
+		leftHindLeg.zRot = Mth.lerp(t, leftHindLeg.zRot, -0.75F);
+		rightHindLeg.zRot = Mth.lerp(t, rightHindLeg.zRot, 0.35F);
+		leftHindShin.xRot = Mth.lerp(t, leftHindShin.xRot, 2.5F);
+		rightHindShin.xRot = Mth.lerp(t, rightHindShin.xRot, 2.5F);
 		tail.xRot -= 0.4F * t;
 	}
 
 	private void setVisibility(ReindeerRenderState state) {
-		boolean harnessOn = state.has(dev.babycompanion.companion.ReindeerDecorations.HARNESS);
-		boolean scarfOn = state.has(dev.babycompanion.companion.ReindeerDecorations.SCARF);
-		boolean lightsOn = state.has(dev.babycompanion.companion.ReindeerDecorations.LIGHTS);
-		boolean blanketOn = state.has(dev.babycompanion.companion.ReindeerDecorations.BLANKET);
+		boolean harnessOn = state.has(ReindeerDecorations.HARNESS);
+		boolean scarfOn = state.has(ReindeerDecorations.SCARF);
+		boolean lightsOn = state.has(ReindeerDecorations.LIGHTS);
+		boolean blanketOn = state.has(ReindeerDecorations.BLANKET);
 		boolean animalPass = pass == Pass.BODY;
 		for (ModelPart part : animal) {
 			part.skipDraw = !animalPass; // children (decorations) are still drawn

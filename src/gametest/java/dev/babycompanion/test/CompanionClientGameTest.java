@@ -5,6 +5,7 @@ import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.CompanionPoses;
 import dev.babycompanion.companion.CompanionType;
 import dev.babycompanion.companion.ReindeerDecorations;
+import dev.babycompanion.render.reindeer.ReindeerRenderState;
 import dev.babycompanion.companion.SleepZs;
 import dev.babycompanion.companion.WorldProps;
 import net.minecraft.world.phys.Vec3;
@@ -349,6 +350,53 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				context.takeScreenshot("reindeer_deco_" + deco);
 			}
 			context.runOnClient(mc -> CompanionManager.debugSetReindeerDecorations(ReindeerDecorations.ALL));
+			// calm gestures, half way through
+			for (ReindeerRenderState.Gesture gesture : List.of(ReindeerRenderState.Gesture.LOOK, ReindeerRenderState.Gesture.GRAZE,
+					ReindeerRenderState.Gesture.TILT)) {
+				context.runOnClient(mc -> CompanionManager.brain().debugGesture(gesture, 0.5F));
+				context.waitTicks(2);
+				context.takeScreenshot("reindeer_gesture_" + gesture.name().toLowerCase());
+			}
+			context.runOnClient(mc -> CompanionManager.brain().debugGesture(ReindeerRenderState.Gesture.NONE, 0.0F));
+			// both kinds of jumps, hanging in the air
+			for (ReindeerRenderState.HopStyle style : List.of(ReindeerRenderState.HopStyle.PRONK, ReindeerRenderState.HopStyle.LEAP)) {
+				context.runOnClient(mc -> {
+					CompanionManager.brain().placeAt(x + 0.5, y + 0.8, z + 2.4);
+					CompanionManager.brain().debugHopPose(style);
+				});
+				context.waitTicks(8);
+				context.takeScreenshot("reindeer_hop_" + style.name().toLowerCase());
+			}
+			context.runOnClient(mc -> {
+				CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
+				CompanionManager.brain().debugHopPose(ReindeerRenderState.HopStyle.NONE);
+			});
+			// hopping around for real: 5 seconds, mixed jumps, then back to normal
+			CompanionManager.setFrozen(false);
+			context.runOnClient(mc -> {
+				CompanionManager.brain().debugSetPose(CompanionPoses.Kind.STAND);
+				CompanionManager.brain().debugStartHopping();
+			});
+			Vec3 hopStart = context.computeOnClient(mc -> CompanionManager.entity().position());
+			double[] hopPath = {0.0};
+			for (int i = 0; i < 25; i++) {
+				Vec3 before = context.computeOnClient(mc -> CompanionManager.entity().position());
+				context.waitTicks(4);
+				Vec3 after = context.computeOnClient(mc -> CompanionManager.entity().position());
+				hopPath[0] += Math.hypot(after.x - before.x, after.z - before.z);
+				if (i == 6) {
+					context.takeScreenshot("reindeer_hopping");
+				}
+			}
+			context.waitTicks(20);
+			String hopResult = context.computeOnClient(mc -> "pronks " + CompanionManager.brain().debugPronks + ", leaps "
+					+ CompanionManager.brain().debugLeaps + ", still hopping " + CompanionManager.brain().isHopping());
+			log("reindeer hopping around: travelled " + Math.round(hopPath[0] * 10) / 10.0 + " blocks from " + hopStart + ", " + hopResult);
+			CompanionManager.setFrozen(true);
+			context.runOnClient(mc -> {
+				CompanionManager.brain().debugSetPose(CompanionPoses.Kind.STAND);
+				CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
+			});
 			sp.getServer().runCommand("time set midnight");
 			context.waitTicks(20);
 			context.takeScreenshot("reindeer_night_glow");

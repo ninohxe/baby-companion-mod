@@ -1,5 +1,7 @@
 package dev.babycompanion.companion;
 
+import dev.babycompanion.render.reindeer.ReindeerRenderState;
+
 import dev.babycompanion.config.CompanionConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +33,9 @@ public final class CompanionBrain {
 	private enum Mode {
 		IDLE, WANDER, GOTO_SPOT, RESTING, FOLLOW, HELD, PLAY,
 		/** Carries the ball back to you. */
-		FETCH
+		FETCH,
+		/** The reindeer bounces around you for a few seconds, now and then. */
+		HOP
 	}
 
 	/** What happens while you carry the companion. */
@@ -108,6 +112,32 @@ public final class CompanionBrain {
 	private HeldStyle heldStyle;
 	private int heldTicks;
 	private int hopCooldown;
+
+	// ---- reindeer only: hopping around, floppy ears, calm little gestures
+	private static final int HOP_DURATION = 100;
+	/** Ticks until the next round of hopping (about every 4 to 7 minutes). */
+	private int hopTimer = -1;
+	private int hopRetarget;
+	private double hopJumpVelocity = 0.36;
+	private ReindeerRenderState.HopStyle hopStyle = ReindeerRenderState.HopStyle.NONE;
+	/** Only for the in-game tests: always this kind of jump. */
+	public static ReindeerRenderState.HopStyle debugHopStyle;
+	/** Only for the in-game tests: jumps while hopping around, per kind. */
+	public int debugPronks;
+	public int debugLeaps;
+	private float airborne;
+	private float airborneO;
+	private float earFlop;
+	private float earFlopO;
+	private float earVelocity;
+	private double lastVerticalSpeed;
+	private boolean wasOnGround = true;
+	private ReindeerRenderState.Gesture gesture = ReindeerRenderState.Gesture.NONE;
+	private int gestureTicks;
+	private int gestureLength = 1;
+	private float gestureSide = 1.0F;
+	private int gestureCooldown = 200;
+	private int tiltCooldown;
 
 	public CompanionBrain(Mob mob, CompanionType type) {
 		this.mob = mob;
@@ -233,8 +263,18 @@ public final class CompanionBrain {
 			lookAtPlayerTicks--;
 		}
 
+		if (type.isReindeer()) {
+			if (hopTimer < 0) {
+				hopTimer = randomHopPause();
+			} else if (hopTimer > 0) {
+				hopTimer--;
+			}
+		}
 		updateMode(player, config, distance);
 		boolean moving = runMovement();
+		if (type.isReindeer()) {
+			tickGestures(player, moving);
+		}
 		updateRotation(player, moving);
 		if (mode == Mode.FETCH && WorldProps.ball() != null && WorldProps.ball().isCarried()) {
 			holdBallInMouth(WorldProps.ball());
@@ -249,6 +289,10 @@ public final class CompanionBrain {
 		if (mode != Mode.FOLLOW && mode != Mode.FETCH && tooFar) {
 			setMode(Mode.FOLLOW, 0);
 		}
+		if (type.isReindeer() && hopTimer == 0 && (mode == Mode.IDLE || mode == Mode.WANDER) && pose == CompanionPoses.Kind.STAND
+				&& mob.onGround()) {
+			startHopping();
+		}
 
 		switch (mode) {
 			case FOLLOW -> {
@@ -258,6 +302,20 @@ public final class CompanionBrain {
 					stopMoving();
 					setMode(Mode.IDLE, 30 + random.nextInt(60));
 					lookAtPlayerTicks = 60;
+				}
+			}
+			case HOP -> {
+				speed = WALK_SPEED * 1.4;
+				if (moveTarget == null || reached(moveTarget, 0.8) || --hopRetarget <= 0) {
+					// zigzag: a new spot near you every second or so
+					double angle = random.nextDouble() * Mth.TWO_PI;
+					double radius = 1.5 + random.nextDouble() * Math.max(1.0, Math.min(config.wanderRadius - 1.5, 5.0));
+					setMoveTarget(player.position().add(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius), 0);
+					hopRetarget = 15 + random.nextInt(15);
+				}
+				if (--modeTicks <= 0 && mob.onGround()) {
+					stopMoving();
+					setMode(Mode.IDLE, 40 + random.nextInt(60));
 				}
 			}
 			case IDLE -> {
@@ -534,7 +592,8 @@ public final class CompanionBrain {
 			trackProgress();
 		}
 
-		boolean hopper = mob instanceof Rabbit && !inWater;
+		boolean reindeerHop = mode == Mode.HOP && !inWater;
+		boolean hopper = (mob instanceof Rabbit || reindeerHop) && !inWater;
 		if (hopper) {
 			// bunnies do not walk: they stand still on the ground and move in little hops
 			if (hopCooldown > 0) {
@@ -543,7 +602,24 @@ public final class CompanionBrain {
 			if (mob.onGround()) {
 				velX *= 0.3;
 				velZ *= 0.3;
-				if (wantsToMove && hopCooldown <= 0 && (Math.abs(wantX) + Math.abs(wantZ)) > 0.01) {
+				if (reindeerHop && hopCooldown <= 0) {
+					// mixed: stiff-legged bounces and long leaps
+					hopStyle = debugHopStyle != null ? debugHopStyle
+							: random.nextBoolean() ? ReindeerRenderState.HopStyle.PRONK : ReindeerRenderState.HopStyle.LEAP;
+					boolean leap = hopStyle == ReindeerRenderState.HopStyle.LEAP;
+					double boost = leap ? 2.6 : 1.2;
+					velX = wantX * boost;
+					velZ = wantZ * boost;
+					hopJumpVelocity = leap ? 0.32 : 0.38;
+					jump = true;
+					hopCooldown = leap ? 2 : 3;
+					jingle(1.0F);
+					if (leap) {
+						debugLeaps++;
+					} else {
+						debugPronks++;
+					}
+				} else if (!reindeerHop && wantsToMove && hopCooldown <= 0 && (Math.abs(wantX) + Math.abs(wantZ)) > 0.01) {
 					double boost = speed > WALK_SPEED * 1.5 ? 2.4 : 2.0;
 					velX = wantX * boost;
 					velZ = wantZ * boost;
@@ -569,7 +645,7 @@ public final class CompanionBrain {
 		} else if (inWater) {
 			velY = Math.min(velY + 0.04, 0.12);
 		} else if (jump) {
-			velY = hopper && !mob.horizontalCollision ? 0.3 : 0.42;
+			velY = reindeerHop ? hopJumpVelocity : hopper && !mob.horizontalCollision ? 0.3 : 0.42;
 		} else if (mob.onGround() && velY <= 0) {
 			velY = -0.08; // keeps onGround detection stable
 		} else {
@@ -805,9 +881,142 @@ public final class CompanionBrain {
 			joyTicks--;
 			if (joyTicks == JOY_DURATION - 1 && type.isReindeer() && (CompanionManager.reindeerDecorations(mob) & ReindeerDecorations.HARNESS) != 0
 					&& CompanionConfig.get().sounds) {
-				CompanionSounds.play(mob, "block.note_block.chime", 0.35F); // the little bell jingles
+				jingle(1.0F); // the little bell jingles
 			}
 		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ reindeer extras
+
+	private int randomHopPause() {
+		return 4800 + random.nextInt(3600); // 4 to 7 minutes
+	}
+
+	private void startHopping() {
+		hopTimer = randomHopPause();
+		hopRetarget = 0;
+		gesture = ReindeerRenderState.Gesture.NONE;
+		path = null;
+		setMode(Mode.HOP, HOP_DURATION);
+	}
+
+	/** The little bell on the harness rings (chime), each time a bit differently. */
+	private void jingle(float volume) {
+		if ((CompanionManager.reindeerDecorations(mob) & ReindeerDecorations.HARNESS) != 0 && CompanionConfig.get().sounds) {
+			CompanionSounds.play(mob, "block.note_block.chime", 0.3F * volume, 1.3F + random.nextFloat() * 0.6F);
+		}
+	}
+
+	/** Ears that lag behind jumps and landings (a small spring), and how far it is in the air. */
+	private void tickReindeerMotion() {
+		double vy = mob.getDeltaMovement().y;
+		double change = vy - lastVerticalSpeed;
+		lastVerticalSpeed = vy;
+		earFlopO = earFlop;
+		earVelocity += (float) (-change * 4.0) - earFlop * 0.3F;
+		earVelocity *= 0.72F;
+		earFlop = Mth.clamp(earFlop + earVelocity, -1.2F, 1.2F);
+		airborneO = airborne;
+		airborne += ((mob.onGround() ? 0.0F : 1.0F) - airborne) * 0.5F;
+		if (mob.onGround() && !wasOnGround && mode == Mode.HOP) {
+			jingle(0.6F); // landing
+		}
+		wasOnGround = mob.onGround();
+		if (mode != Mode.HOP && mob.onGround()) {
+			hopStyle = ReindeerRenderState.HopStyle.NONE;
+		}
+		if (gesture != ReindeerRenderState.Gesture.NONE && ++gestureTicks >= gestureLength) {
+			gesture = ReindeerRenderState.Gesture.NONE;
+		}
+	}
+
+	/** Calm little things while standing or resting: look around, graze, tilt the head when you look at it. */
+	private void tickGestures(Player player, boolean moving) {
+		if (tiltCooldown > 0) {
+			tiltCooldown--;
+		}
+		boolean standing = mode == Mode.IDLE && pose == CompanionPoses.Kind.STAND && !moving;
+		boolean resting = mode == Mode.RESTING && !isSleeping();
+		if (gesture != ReindeerRenderState.Gesture.NONE) {
+			if (!standing && !resting || joyTicks > 0) {
+				gesture = ReindeerRenderState.Gesture.NONE;
+			}
+			return;
+		}
+		if (!standing && !resting || joyTicks > 0) {
+			return;
+		}
+		if (tiltCooldown <= 0 && mob.distanceTo(player) < 4.0F && isLookedAtBy(player)) {
+			startGesture(ReindeerRenderState.Gesture.TILT, 45);
+			tiltCooldown = 400;
+			return;
+		}
+		if (--gestureCooldown > 0) {
+			return;
+		}
+		gestureCooldown = 200 + random.nextInt(240); // calm: every 10 to 22 seconds
+		if (standing && random.nextInt(100) < 35) {
+			startGesture(ReindeerRenderState.Gesture.GRAZE, 100 + random.nextInt(40));
+		} else {
+			startGesture(ReindeerRenderState.Gesture.LOOK, 60 + random.nextInt(30));
+		}
+	}
+
+	private boolean isLookedAtBy(Player player) {
+		Vec3 toMe = mob.position().add(0.0, mob.getBbHeight() * 0.7, 0.0).subtract(player.getEyePosition()).normalize();
+		return player.getViewVector(1.0F).dot(toMe) > 0.96;
+	}
+
+	private void startGesture(ReindeerRenderState.Gesture kind, int length) {
+		gesture = kind;
+		gestureTicks = 0;
+		gestureLength = length;
+		gestureSide = random.nextBoolean() ? 1.0F : -1.0F;
+	}
+
+	public ReindeerRenderState.Gesture gesture() {
+		return gesture;
+	}
+
+	public float gestureProgress(float partialTick) {
+		return Mth.clamp((gestureTicks + partialTick) / gestureLength, 0.0F, 1.0F);
+	}
+
+	public float gestureSide() {
+		return gestureSide;
+	}
+
+	public ReindeerRenderState.HopStyle hopStyle() {
+		return hopStyle;
+	}
+
+	public float airborne(float partialTick) {
+		return Mth.lerp(partialTick, airborneO, airborne);
+	}
+
+	public float earFlop(float partialTick) {
+		return Mth.lerp(partialTick, earFlopO, earFlop);
+	}
+
+	public boolean isHopping() {
+		return mode == Mode.HOP;
+	}
+
+	/** Only for the in-game tests: show this kind of jump while hanging in the air (frozen). */
+	public void debugHopPose(ReindeerRenderState.HopStyle style) {
+		hopStyle = style;
+	}
+
+	/** Only for the in-game tests. */
+	public void debugStartHopping() {
+		startHopping();
+	}
+
+	/** Only for the in-game tests. */
+	public void debugGesture(ReindeerRenderState.Gesture kind, float progress) {
+		startGesture(kind, 200);
+		gestureTicks = (int) (progress * 200);
+		gestureSide = 1.0F;
 	}
 
 	/** Only for the in-game tests. */
@@ -882,6 +1091,9 @@ public final class CompanionBrain {
 	}
 
 	private void tickAnimations() {
+		if (type.isReindeer()) {
+			tickReindeerMotion();
+		}
 		poseAmountO = poseAmount;
 		boolean customPose = pose != CompanionPoses.Kind.STAND && CompanionPoses.style(type, pose) != CompanionType.Pose.REAL;
 		poseAmount = Mth.clamp(poseAmount + (customPose ? 0.125F : -0.125F), 0.0F, 1.0F);

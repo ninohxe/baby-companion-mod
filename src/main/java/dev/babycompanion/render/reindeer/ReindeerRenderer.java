@@ -98,6 +98,11 @@ public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, Rein
 		state.poseAmount = 0.0F;
 		state.sleeping = false;
 		state.joy = -1.0F;
+		state.gesture = ReindeerRenderState.Gesture.NONE;
+		state.hopStyle = ReindeerRenderState.HopStyle.NONE;
+		state.airborne = 0.0F;
+		state.earFlop = 0.0F;
+		state.verticalSpeed = (float) entity.getDeltaMovement().y;
 		if (data != null) {
 			if (data.poseStyle() == CompanionType.Pose.LOAF) {
 				state.poseStyle = ReindeerRenderState.PoseStyle.SIT;
@@ -110,6 +115,12 @@ public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, Rein
 		CompanionBrain brain = CompanionManager.brain();
 		if (brain != null && entity == brain.mob()) {
 			state.joy = brain.joy(partialTick);
+			state.gesture = brain.gesture();
+			state.gestureProgress = brain.gestureProgress(partialTick);
+			state.gestureSide = brain.gestureSide();
+			state.hopStyle = brain.hopStyle();
+			state.airborne = brain.airborne(partialTick);
+			state.earFlop = brain.earFlop(partialTick);
 		}
 		CompanionConfig config = entity == CompanionManager.previewEntity() ? CompanionManager.previewConfig() : CompanionConfig.get();
 		if (config == null) {
