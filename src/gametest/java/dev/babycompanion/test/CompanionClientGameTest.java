@@ -380,10 +380,10 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			Vec3 hopStart = context.computeOnClient(mc -> CompanionManager.entity().position());
 			double[] hopPath = {0.0};
 			for (int i = 0; i < 25; i++) {
-				Vec3 before = context.computeOnClient(mc -> CompanionManager.entity().position());
+				Vec3 hopBefore = context.computeOnClient(mc -> CompanionManager.entity().position());
 				context.waitTicks(4);
-				Vec3 after = context.computeOnClient(mc -> CompanionManager.entity().position());
-				hopPath[0] += Math.hypot(after.x - before.x, after.z - before.z);
+				Vec3 hopAfter = context.computeOnClient(mc -> CompanionManager.entity().position());
+				hopPath[0] += Math.hypot(hopAfter.x - hopBefore.x, hopAfter.z - hopBefore.z);
 				if (i == 6) {
 					context.takeScreenshot("reindeer_hopping");
 				}
