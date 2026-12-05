@@ -350,6 +350,25 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				context.takeScreenshot("reindeer_deco_" + deco);
 			}
 			context.runOnClient(mc -> CompanionManager.debugSetReindeerDecorations(ReindeerDecorations.ALL));
+			// further away for the whole animal in view
+			context.getInput().lookAt(0.0F, 28.0F);
+			for (CompanionPoses.Kind kind : List.of(CompanionPoses.Kind.LIE, CompanionPoses.Kind.SIT)) {
+				context.runOnClient(mc -> {
+					CompanionManager.brain().debugSetPose(kind);
+					CompanionManager.brain().placeAt(x + 0.5, y, z + 3.6);
+					Mob mob = CompanionManager.entity();
+					mob.setYRot(110.0F);
+					mob.yBodyRot = 110.0F;
+					mob.setYHeadRot(110.0F);
+				});
+				context.waitTicks(30);
+				context.takeScreenshot("reindeer_wide_" + kind.name().toLowerCase());
+			}
+			context.runOnClient(mc -> {
+				CompanionManager.brain().debugSetPose(CompanionPoses.Kind.STAND);
+				CompanionManager.brain().placeAt(x + 0.5, y, z + 3.6);
+			});
+			context.waitTicks(20);
 			// calm gestures, half way through
 			for (ReindeerRenderState.Gesture gesture : List.of(ReindeerRenderState.Gesture.LOOK, ReindeerRenderState.Gesture.GRAZE,
 					ReindeerRenderState.Gesture.TILT)) {
@@ -361,7 +380,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			// both kinds of jumps, hanging in the air
 			for (ReindeerRenderState.HopStyle style : List.of(ReindeerRenderState.HopStyle.PRONK, ReindeerRenderState.HopStyle.LEAP)) {
 				context.runOnClient(mc -> {
-					CompanionManager.brain().placeAt(x + 0.5, y + 0.8, z + 2.4);
+					CompanionManager.brain().placeAt(x + 0.5, y + 0.8, z + 3.6);
 					CompanionManager.brain().debugHopPose(style);
 				});
 				context.waitTicks(8);
@@ -371,6 +390,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				CompanionManager.brain().placeAt(x + 0.5, y, z + 2.0);
 				CompanionManager.brain().debugHopPose(ReindeerRenderState.HopStyle.NONE);
 			});
+			context.getInput().lookAt(0.0F, 45.0F);
 			// hopping around for real: 5 seconds, mixed jumps, then back to normal
 			CompanionManager.setFrozen(false);
 			context.runOnClient(mc -> {
@@ -386,6 +406,9 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 				hopPath[0] += Math.hypot(hopAfter.x - hopBefore.x, hopAfter.z - hopBefore.z);
 				if (i == 6) {
 					context.takeScreenshot("reindeer_hopping");
+				}
+				if (i % 5 == 0) {
+					log("  hopping " + i * 4 + ": " + describe(context));
 				}
 			}
 			context.waitTicks(20);

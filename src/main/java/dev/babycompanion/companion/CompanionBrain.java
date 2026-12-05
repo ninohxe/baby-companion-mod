@@ -286,6 +286,9 @@ public final class CompanionBrain {
 		int wander = config.wanderRadius;
 		boolean tooFar = distance > wander + 0.5;
 
+		if (mode == Mode.HOP && distance <= wander + 4.0) {
+			tooFar = false; // a long leap may overshoot a little: keep hopping, the next target is near you again
+		}
 		if (mode != Mode.FOLLOW && mode != Mode.FETCH && tooFar) {
 			setMode(Mode.FOLLOW, 0);
 		}
@@ -309,7 +312,7 @@ public final class CompanionBrain {
 				if (moveTarget == null || reached(moveTarget, 0.8) || --hopRetarget <= 0) {
 					// zigzag: a new spot near you every second or so
 					double angle = random.nextDouble() * Mth.TWO_PI;
-					double radius = 1.5 + random.nextDouble() * Math.max(1.0, Math.min(config.wanderRadius - 1.5, 5.0));
+					double radius = 1.5 + random.nextDouble() * Math.max(1.0, Math.min(config.wanderRadius - 2.5, 4.0));
 					setMoveTarget(player.position().add(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius), 0);
 					hopRetarget = 15 + random.nextInt(15);
 				}
@@ -607,7 +610,7 @@ public final class CompanionBrain {
 					hopStyle = debugHopStyle != null ? debugHopStyle
 							: random.nextBoolean() ? ReindeerRenderState.HopStyle.PRONK : ReindeerRenderState.HopStyle.LEAP;
 					boolean leap = hopStyle == ReindeerRenderState.HopStyle.LEAP;
-					double boost = leap ? 2.6 : 1.2;
+					double boost = leap ? 2.0 : 1.1;
 					velX = wantX * boost;
 					velZ = wantZ * boost;
 					hopJumpVelocity = leap ? 0.32 : 0.38;
