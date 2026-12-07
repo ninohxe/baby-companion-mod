@@ -452,7 +452,7 @@ public final class CompanionClientGameTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("config_screen_reindeer");
 			context.runOnClient(mc -> {
-				if (mc.screen instanceof CompanionConfigScreen screen) {
+				if (mc.gui.screen() instanceof CompanionConfigScreen screen) {
 					screen.debugOpenGearWheel();
 				}
 			});
