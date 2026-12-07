@@ -3,7 +3,9 @@ package dev.babycompanion.screen;
 import dev.babycompanion.companion.ReindeerDecorations;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -20,9 +22,13 @@ final class GearWheelPopup implements CompanionConfigScreen.Popup {
 	/** Clockwise from the top. */
 	private static final List<Piece> PIECES = List.of(
 			new Piece(ReindeerDecorations.HARNESS, "harness", new ItemStack(Items.BELL)),
-			new Piece(ReindeerDecorations.SCARF, "scarf", new ItemStack(Items.RED_WOOL)),
+			new Piece(ReindeerDecorations.SCARF, "scarf", icon("red_wool")),
 			new Piece(ReindeerDecorations.LIGHTS, "lights", new ItemStack(Items.GLOW_BERRIES)),
-			new Piece(ReindeerDecorations.BLANKET, "blanket", new ItemStack(Items.RED_CARPET)));
+			new Piece(ReindeerDecorations.BLANKET, "blanket", icon("red_carpet")));
+
+	private static ItemStack icon(String id) {
+		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id)));
+	}
 
 	private record Piece(int flag, String id, ItemStack icon) {
 		Component name() {
