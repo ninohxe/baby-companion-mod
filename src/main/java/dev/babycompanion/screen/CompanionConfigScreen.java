@@ -344,7 +344,8 @@ public final class CompanionConfigScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		// while a wheel or list is open, the buttons underneath show no hover or tooltip
+		super.extractRenderState(graphics, popup != null ? -1000 : mouseX, popup != null ? -1000 : mouseY, partialTick);
 		graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
 
 		int x0 = columnX() - 12 - PREVIEW_SIZE;
