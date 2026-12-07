@@ -100,6 +100,15 @@
 	"baby-companion.variant.reindeer.classic": "Klassisch",
 	"baby-companion.variant.reindeer.red_nose": "Rote Nase",
 	"baby-companion.config.decorations": "Deko",
-	"baby-companion.config.decorations.tooltip": "Farbe für Geschirr, Schal, Lichterkette und Satteldecke.\nWas es trägt, wird bei jedem Erscheinen neu gemischt.\nOhne Farbe: klassisches Rot.",
-	"baby-companion.config.not_for_this_animal": "Gibt es bei diesem Tier nicht."
+	"baby-companion.config.decorations.tooltip": "Farbe für Geschirr, Schal, Lichterkette und Satteldecke.\nOhne Farbe: klassisches Rot.",
+	"baby-companion.config.not_for_this_animal": "Gibt es bei diesem Tier nicht.",
+	"baby-companion.config.gear": "Ausrüstung: %s/4",
+	"baby-companion.config.gear.tooltip": "Geschirr mit Glöckchen, Schal, Lichterkette und Satteldecke einzeln an- und ausschalten.",
+	"baby-companion.gear.harness": "Geschirr mit Glöckchen",
+	"baby-companion.gear.scarf": "Schal",
+	"baby-companion.gear.lights": "Lichterkette",
+	"baby-companion.gear.blanket": "Satteldecke",
+	"baby-companion.gear.on": "%s: an",
+	"baby-companion.gear.off": "%s: aus",
+	"baby-companion.gear.hint": "Klicke Teile an oder aus"
 }

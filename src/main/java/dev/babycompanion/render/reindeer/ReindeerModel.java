@@ -135,7 +135,7 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition scarf = neck.addOrReplaceChild("scarf", CubeListBuilder.create()
 				.texOffs(16, 25).addBox(-2.0F, -2.8F, -2.0F, 4.0F, 2.0F, 4.0F, new CubeDeformation(0.35F))
-				.texOffs(56, 38).addBox(0.5F, -1.2F, -3.0F, 2.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)),
+				.texOffs(46, 32).addBox(0.3F, -2.6F, -2.75F, 2.0F, 4.0F, 1.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create()
 				.texOffs(34, 0).addBox(-3.0F, -5.5F, -4.5F, 6.0F, 5.0F, 6.0F, new CubeDeformation(0.0F))
@@ -165,12 +165,12 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 				.texOffs(54, 43).addBox(-3.0F, -0.5F, -1.0F, 3.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(-3.0F, -5.0F, -1.5F, 0.0F, 0.0F, -0.45F));
 		PartDefinition leftantler = head.addOrReplaceChild("left_antler", CubeListBuilder.create()
-				.texOffs(46, 32).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(52, 32).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
 				.texOffs(6, 46).addBox(-0.5F, -3.0F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
 				.texOffs(10, 46).addBox(-0.5F, -5.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
 				PartPose.offsetAndRotation(1.8F, -5.5F, -2.0F, 0.0F, 0.0F, 0.3F));
 		PartDefinition rightantler = head.addOrReplaceChild("right_antler", CubeListBuilder.create()
-				.texOffs(50, 32).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
+				.texOffs(56, 32).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
 				.texOffs(14, 46).addBox(-0.5F, -3.0F, -1.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
 				.texOffs(18, 46).addBox(-0.5F, -5.0F, -0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.05F)),
 				PartPose.offsetAndRotation(-1.8F, -5.5F, -2.0F, 0.0F, 0.0F, -0.3F));
@@ -250,10 +250,17 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		neck.xRot += pitch * 0.3F;
 		head.xRot += pitch * 0.7F;
 
-		// ears flick now and then, the tail wiggles a little
-		float flick = Mth.sin(age * 0.9F) * Math.max(0.0F, Mth.sin(age * 0.07F) - 0.85F) * 4.0F;
-		leftEar.zRot += flick * 0.3F;
-		rightEar.zRot -= flick * 0.3F;
+		// never quite still: the neck sways, the head rocks and sniffs the air, the ears twitch one at a time
+		float alive = state.sleeping ? 0.15F : 1.0F;
+		neck.yRot += (Mth.sin(age * 0.031F) * 0.14F + Mth.sin(age * 0.083F) * 0.05F) * alive;
+		neck.xRot += Mth.sin(age * 0.047F) * 0.07F * alive;
+		head.zRot += Mth.sin(age * 0.039F) * 0.08F * alive;
+		float sniff = Math.max(0.0F, Mth.sin(age * 0.05F) - 0.88F) * 8.3F * alive;
+		head.xRot -= sniff * 0.18F + Mth.sin(age * 2.2F) * 0.035F * sniff;
+		float leftTwitch = Math.max(0.0F, Mth.sin(age * 0.11F) - 0.9F) * 10.0F * alive;
+		float rightTwitch = Math.max(0.0F, Mth.sin(age * 0.073F + 2.0F) - 0.9F) * 10.0F * alive;
+		leftEar.zRot -= Mth.sin(age * 1.3F) * 0.35F * leftTwitch;
+		rightEar.zRot += Mth.sin(age * 1.3F) * 0.35F * rightTwitch;
 		tail.xRot += Mth.sin(age * 0.2F) * 0.08F;
 
 		float t = smooth(state.poseAmount);
@@ -309,28 +316,33 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 		float side = state.gestureSide;
 		switch (state.gesture) {
 			case LOOK -> {
-				neck.yRot += side * 0.45F * env;
-				head.yRot += side * 0.4F * env;
-				neck.xRot -= 0.2F * env;
-				head.xRot -= 0.1F * env;
-				leftEar.zRot -= 0.25F * env; // ears perk up
-				rightEar.zRot += 0.25F * env;
+				// a good look around: first to one side, then over the shoulder a little further
+				float sweep = env * (0.8F + 0.25F * Mth.sin(p * Mth.PI * 2.0F));
+				neck.yRot += side * 0.85F * sweep;
+				head.yRot += side * 0.6F * sweep;
+				neck.xRot -= 0.35F * env;
+				head.xRot -= 0.15F * env;
+				head.zRot -= side * 0.12F * env;
+				leftEar.zRot -= 0.35F * env; // ears perk up
+				rightEar.zRot += 0.35F * env;
 			}
 			case GRAZE -> {
-				neck.xRot += 1.35F * env;
-				neck.y += 1.0F * env;
-				head.xRot += 0.45F * env;
-				// nibbling in the middle of it
-				head.xRot += Mth.sin(state.ageInTicks * 0.9F) * 0.09F * env * env;
-				leftEar.zRot += 0.15F * env;
-				rightEar.zRot -= 0.15F * env;
+				neck.xRot += 1.5F * env;
+				neck.y += 1.2F * env;
+				head.xRot += 0.55F * env;
+				// nibbling and chewing in the middle of it
+				head.xRot += Mth.sin(state.ageInTicks * 0.9F) * 0.14F * env * env;
+				head.yRot += Mth.sin(state.ageInTicks * 0.23F) * 0.2F * env * env;
+				leftEar.zRot += 0.2F * env;
+				rightEar.zRot -= 0.2F * env;
 			}
 			case TILT -> {
-				head.zRot += side * 0.42F * env;
-				head.xRot -= 0.12F * env;
-				neck.yRot += side * 0.1F * env;
-				leftEar.zRot -= (side > 0 ? 0.3F : 0.0F) * env;
-				rightEar.zRot += (side < 0 ? 0.3F : 0.0F) * env;
+				head.zRot += side * 0.7F * env;
+				head.xRot -= 0.2F * env;
+				neck.zRot += side * 0.12F * env;
+				neck.yRot += side * 0.15F * env;
+				leftEar.zRot -= (side > 0 ? 0.45F : 0.1F) * env;
+				rightEar.zRot += (side < 0 ? 0.45F : 0.1F) * env;
 			}
 			default -> {
 			}

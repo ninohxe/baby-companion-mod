@@ -144,9 +144,14 @@ public final class CompanionConfigScreen extends Screen {
 					previewDirty = true;
 					rebuildWidgets();
 				})).pos(x, y).size(half, 20).build();
-		hatButton.active = type.allowsHat();
-		if (!type.allowsHat()) {
-			hatButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.not_for_this_animal")));
+		if (type.isReindeer()) {
+			// the reindeer wears no hats: here its gear is chosen instead, with a wheel
+			hatButton = Button.builder(Component.translatable("baby-companion.config.gear", Integer.bitCount(working.reindeerGear)), b -> openGearWheel(b))
+					.pos(x, y).size(half, 20).build();
+			hatButton.setTooltip(Tooltip.create(Component.translatable("baby-companion.config.gear.tooltip")));
+			gearButton = hatButton;
+		} else {
+			gearButton = null;
 		}
 		addRenderableWidget(hatButton);
 		CycleButton<Boolean> pickup = CycleButton.onOffBuilder(working.pickup)
@@ -372,6 +377,30 @@ public final class CompanionConfigScreen extends Screen {
 	}
 
 	/** Only for the in-game tests. */
+	private void openGearWheel(Button b) {
+		int r = GearWheelPopup.RADIUS + 6;
+		int cx = Math.clamp(b.getX() + b.getWidth() / 2, r, this.width - r);
+		int cy = Math.clamp(b.getY() + b.getHeight() / 2, r, this.height - r - 14);
+		net.minecraft.world.item.DyeColor dye = net.minecraft.world.item.DyeColor.byName(working.collarColor, net.minecraft.world.item.DyeColor.RED);
+		popup = new GearWheelPopup(cx, cy, working.reindeerGear, dye.getTextureDiffuseColor(), gear -> {
+			working.reindeerGear = gear;
+			previewDirty = true;
+			Button gearButton = this.gearButton;
+			if (gearButton != null) {
+				gearButton.setMessage(Component.translatable("baby-companion.config.gear", Integer.bitCount(gear)));
+			}
+		});
+	}
+
+	private @Nullable Button gearButton;
+
+	/** Only for the in-game tests. */
+	public void debugOpenGearWheel() {
+		if (gearButton != null) {
+			openGearWheel(gearButton);
+		}
+	}
+
 	public void debugOpenColorWheel() {
 		popup = new ColorWheelPopup(this.width / 2, this.height / 2, working.collarColor, chosen -> {
 		});

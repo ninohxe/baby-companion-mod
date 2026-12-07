@@ -100,6 +100,15 @@
 	"baby-companion.variant.reindeer.classic": "Classic",
 	"baby-companion.variant.reindeer.red_nose": "Red nose",
 	"baby-companion.config.decorations": "Decor",
-	"baby-companion.config.decorations.tooltip": "Colour of the harness, scarf, fairy lights and saddle blanket.\nWhat it wears is mixed anew every time it appears.\nNo colour: classic red.",
-	"baby-companion.config.not_for_this_animal": "Not available for this animal."
+	"baby-companion.config.decorations.tooltip": "Colour of the harness, scarf, fairy lights and saddle blanket.\nNo colour: classic red.",
+	"baby-companion.config.not_for_this_animal": "Not available for this animal.",
+	"baby-companion.config.gear": "Gear: %s/4",
+	"baby-companion.config.gear.tooltip": "Switch the harness with bell, scarf, fairy lights and saddle blanket on or off.",
+	"baby-companion.gear.harness": "Harness with bell",
+	"baby-companion.gear.scarf": "Scarf",
+	"baby-companion.gear.lights": "Fairy lights",
+	"baby-companion.gear.blanket": "Saddle blanket",
+	"baby-companion.gear.on": "%s: on",
+	"baby-companion.gear.off": "%s: off",
+	"baby-companion.gear.hint": "Click pieces on or off"
 }

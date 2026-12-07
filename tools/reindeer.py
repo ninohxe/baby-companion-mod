@@ -15,7 +15,7 @@ PARTS = [
  # the neck bends at its base (grazing, looking around), the head nods at the top of the neck
  ("neck", "root", (0, 14, -4), [("neck", -2, -4, -2, 4, 5, 4, 0, "neck")], (0, 0, 0)),
  ("ruff", "neck", (0, 0, 0), [("ruff", -2.5, -1.5, -2.6, 5, 3, 5, 0, "ruff")], (0, 0, 0)),
- ("scarf", "neck", (0, 0, 0), [("ring", -2, -2.8, -2, 4, 2, 4, 0.35, "scarf"), ("end", 0.5, -1.2, -3.0, 2, 3, 1, 0, "scarf_end")], (0, 0, 0)),
+ ("scarf", "neck", (0, 0, 0), [("ring", -2, -2.8, -2, 4, 2, 4, 0.35, "scarf"), ("end", 0.3, -2.6, -2.75, 2, 4, 1, 0, "scarf_end")], (0, 0, 0)),
  ("head", "neck", (0, -3.5, 0), [
    ("skull", -3, -5.5, -4.5, 6, 5, 6, 0, "skull"),
    ("snout", -2, -3.5, -7.5, 4, 3, 3, 0, "snout"),
@@ -96,7 +96,7 @@ def paint(painter, u, v, w, h, d):
             return jitter(LIGHT if yy == hh - 1 else BROWN)
         all_faces(f)
     elif painter == "tail":
-        all_faces(lambda k, xx, yy, ww, hh: jitter((244, 238, 228) if (xx + yy) % 3 else (222, 212, 198), 4) if k != "top" or yy > 0 else jitter(BROWN))
+        all_faces(lambda k, xx, yy, ww, hh: jitter((246, 240, 232) if (xx + yy) % 3 else (228, 220, 208), 3))
     elif painter == "neck":
         all_faces(lambda k, xx, yy, ww, hh: jitter(CREAM, 6) if k == "front" or (k in ("side_a", "side_b") and yy >= 2) else jitter(BROWN))
     elif painter == "skull":

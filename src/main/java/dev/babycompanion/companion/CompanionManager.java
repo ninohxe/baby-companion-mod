@@ -150,7 +150,6 @@ public final class CompanionManager {
 		mob.setOldPosAndRot();
 
 		brain = newBrain;
-		reindeerDecorations = ReindeerDecorations.roll(newBrain.random());
 		level = currentLevel;
 		type = wanted;
 		dirty = true;
@@ -179,12 +178,12 @@ public final class CompanionManager {
 	// --- preview used by the config screen -------------------------------------------------------------------
 
 	private static @Nullable Mob previewEntity;
-	private static int reindeerDecorations = ReindeerDecorations.HARNESS;
-	private static int previewDecorations = ReindeerDecorations.HARNESS;
-
-	/** The reindeer's decorations for this appearance (a random mix, chosen each time it appears). */
+	/** The reindeer's gear, as chosen in the menu (the preview shows the settings being edited). */
 	public static int reindeerDecorations(Entity entity) {
-		return entity == previewEntity ? previewDecorations : reindeerDecorations;
+		if (entity == previewEntity && previewConfig != null) {
+			return previewConfig.reindeerGear;
+		}
+		return CompanionConfig.get().reindeerGear;
 	}
 
 	/** Is this the companion (or its preview) shown as a reindeer? */
@@ -197,15 +196,11 @@ public final class CompanionManager {
 
 	/** Only for the in-game tests. */
 	public static void debugSetReindeerDecorations(int decorations) {
-		reindeerDecorations = decorations;
-		previewDecorations = decorations;
+		CompanionConfig.get().reindeerGear = decorations;
 	}
 	private static @Nullable CompanionConfig previewConfig;
 
 	public static void setPreview(@Nullable Mob entity, @Nullable CompanionConfig config) {
-		if (entity != previewEntity) {
-			previewDecorations = ReindeerDecorations.roll(net.minecraft.util.RandomSource.create());
-		}
 		previewEntity = entity;
 		previewConfig = config;
 	}

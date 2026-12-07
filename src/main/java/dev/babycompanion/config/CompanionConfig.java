@@ -50,6 +50,8 @@ public final class CompanionConfig {
 	public boolean ball = true;
 	/** Always draw the companion with the original Minecraft textures and models, ignoring resource packs. */
 	public boolean vanillaLook = true;
+	/** The reindeer's gear as flags (harness, scarf, fairy lights, saddle blanket), see ReindeerDecorations. */
+	public int reindeerGear = 3;
 
 	// ----------------------------------------------------------------------
 
@@ -109,6 +111,7 @@ public final class CompanionConfig {
 		this.ownCushion = other.ownCushion;
 		this.ball = other.ball;
 		this.vanillaLook = other.vanillaLook;
+		this.reindeerGear = other.reindeerGear;
 		sanitize();
 	}
 
