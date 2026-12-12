@@ -1,6 +1,6 @@
 # Baby Companion
 
-Client-side Fabric mod for **Minecraft 26.3**: a little baby animal keeps you company. Only you can see it — nothing is sent to the server, it has no collision with you or anything else but blocks, and it works on any multiplayer server.
+Client-side Fabric mod for **Minecraft 26.4** (and 26.3, branch `mc-26.3`): a little baby animal keeps you company. Only you can see it — nothing is sent to the server, it has no collision with you or anything else but blocks, and it works on any multiplayer server.
 
 ## Features
 - 9 baby animals (kitten, puppy, fox kit, chick, piglet, lamb, bunny, panda cub and a reindeer calf), each with all its vanilla looks (cat and wolf variants, fox and rabbit types, sheep colours, pig/chicken climates, panda genes — without the sneezing one). Option "Look": always the original Minecraft look (default, also against Fresh Animations / EMF), or the look from your resource packs.
