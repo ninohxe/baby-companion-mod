@@ -1,5 +1,6 @@
 package dev.babycompanion.screen;
 
+import dev.babycompanion.util.DyeColors;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -102,7 +103,7 @@ final class ColorWheelPopup implements CompanionConfigScreen.Popup {
 			return hovered == 16 || selected ? brighten(base) : base;
 		}
 		DyeColor dye = ORDER.get(slot);
-		int color = 0xFF000000 | dye.getTextureDiffuseColor();
+		int color = 0xFF000000 | DyeColors.diffuse(dye);
 		boolean selected = dye.getName().equals(current);
 		if (slot == hovered || selected) {
 			// pop the hovered / selected wedge a little: brighter, with a white rim at the outside

@@ -31,7 +31,7 @@ public final class SleepZs {
 
 		/** 0 at the start, 1 at the end of its life. */
 		public float progress(float partialTick) {
-			return Mth.clamp((age + partialTick) / LIFETIME, 0.0F, 1.0F);
+			return Math.clamp((age + partialTick) / LIFETIME, 0.0F, 1.0F);
 		}
 
 		public Vec3 position(float partialTick) {

@@ -35,7 +35,7 @@ final class DropdownPopup<T> implements CompanionConfigScreen.Popup {
 		this.visibleRows = Math.min(values.size(), Math.min(10, space));
 		this.y = y;
 		int index = values.indexOf(current);
-		this.scroll = Mth.clamp(index - visibleRows / 2, 0, Math.max(0, values.size() - visibleRows));
+		this.scroll = Math.clamp(index - visibleRows / 2, 0, Math.max(0, values.size() - visibleRows));
 	}
 
 	@Override
@@ -81,7 +81,7 @@ final class DropdownPopup<T> implements CompanionConfigScreen.Popup {
 
 	@Override
 	public void scroll(double amount) {
-		scroll = Mth.clamp(scroll - (int) Math.signum(amount), 0, Math.max(0, values.size() - visibleRows));
+		scroll = Math.clamp(scroll - (int) Math.signum(amount), 0, Math.max(0, values.size() - visibleRows));
 	}
 
 	@Override

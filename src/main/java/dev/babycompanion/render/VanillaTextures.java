@@ -3,7 +3,8 @@ package dev.babycompanion.render;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.babycompanion.BabyCompanionClient;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import org.jspecify.annotations.Nullable;
@@ -20,6 +21,8 @@ import java.util.Optional;
 public final class VanillaTextures {
 	private static final String PREFIX = "vanilla/";
 	private static final Map<Identifier, Identifier> COPIES = new HashMap<>();
+	/** GPU textures of the copies; the texture manager does not free them by itself. */
+	private static final Map<Identifier, TextureResources> GPU = new HashMap<>();
 
 	/** While true, entity render types created right now use the vanilla copies (see RenderTypesMixin). */
 	public static boolean active;
@@ -42,7 +45,11 @@ public final class VanillaTextures {
 			return null; // e.g. extra textures from mods or resource packs: keep them
 		}
 		Identifier copy = Identifier.fromNamespaceAndPath("baby-companion", PREFIX + texture.getNamespace() + "/" + texture.getPath());
-		Minecraft.getInstance().getTextureManager().register(copy, new DynamicTexture(copy::toString, image));
+		try (image) {
+			TextureResources resources = TextureResources.from2dImage(copy::toString, image);
+			GPU.put(copy, resources);
+			Minecraft.getInstance().getTextureManager().registerProvider(copy, new ExternalTextureProvider(resources));
+		}
 		return copy;
 	}
 
@@ -82,5 +89,7 @@ public final class VanillaTextures {
 			}
 		}
 		COPIES.clear();
+		GPU.values().forEach(TextureResources::close);
+		GPU.clear();
 	}
 }

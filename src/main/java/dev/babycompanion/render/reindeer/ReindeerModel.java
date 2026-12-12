@@ -371,7 +371,7 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 			tail.xRot -= 0.5F * a;
 		} else {
 			// long leap: front legs reach forward, hind legs push back, the body follows the flight curve
-			float tilt = Mth.clamp(-state.verticalSpeed * 2.2F, -0.4F, 0.4F);
+			float tilt = Math.clamp(-state.verticalSpeed * 2.2F, -0.4F, 0.4F);
 			body.xRot += tilt * a;
 			neck.xRot += (0.15F + tilt) * a;
 			leftFrontLeg.xRot = Mth.lerp(a, leftFrontLeg.xRot, -1.05F);
@@ -473,7 +473,7 @@ public class ReindeerModel extends EntityModel<ReindeerRenderState> {
 	}
 
 	private static float smooth(float t) {
-		t = Mth.clamp(t, 0.0F, 1.0F);
+		t = Math.clamp(t, 0.0F, 1.0F);
 		return t * t * (3.0F - 2.0F * t);
 	}
 }

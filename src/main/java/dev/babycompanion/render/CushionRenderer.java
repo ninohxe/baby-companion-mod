@@ -60,7 +60,7 @@ public final class CushionRenderer {
 		float s = scale(progress, size);
 		poseStack.pushPose();
 		poseStack.scale(s, s, s);
-		int a = Math.round(Mth.clamp(alpha, 0.0F, 1.0F) * 255.0F) << 24;
+		int a = Math.round(Math.clamp(alpha, 0.0F, 1.0F) * 255.0F) << 24;
 		int soft = mix(color, 0xFFFFFFFF, 0.55F) & 0xFFFFFF | a; // lighter inside
 		int rimColor = color & 0xFFFFFF | a;
 		var type = alpha < 1.0F ? RenderTypes.entityTranslucent(TEXTURE) : RenderTypes.entityCutout(TEXTURE);

@@ -1,5 +1,6 @@
 package dev.babycompanion.render.reindeer;
 
+import dev.babycompanion.util.DyeColors;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.babycompanion.companion.CompanionBrain;
 import dev.babycompanion.companion.CompanionManager;
@@ -75,8 +76,8 @@ public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, Rein
 	}
 
 	private static int argb(float alpha, float brightness) {
-		int a = Mth.clamp((int) (alpha * 255.0F), 0, 255);
-		int v = Mth.clamp((int) (brightness * 255.0F), 0, 255);
+		int a = Math.clamp((int) (alpha * 255.0F), 0, 255);
+		int v = Math.clamp((int) (brightness * 255.0F), 0, 255);
 		return a << 24 | v << 16 | v << 8 | v;
 	}
 
@@ -129,7 +130,7 @@ public class ReindeerRenderer extends MobRenderer<Mob, ReindeerRenderState, Rein
 		state.redNose = "red_nose".equals(config.variant(CompanionType.REINDEER));
 		state.decorations = CompanionManager.reindeerDecorations(entity);
 		DyeColor dye = CompanionManager.collarColor(config);
-		state.dyeColor = 0xFF000000 | (dye != null ? dye.getTextureDiffuseColor() : DyeColor.RED.getTextureDiffuseColor());
+		state.dyeColor = 0xFF000000 | (dye != null ? DyeColors.diffuse(dye) : DyeColors.diffuse(DyeColor.RED));
 	}
 
 	@Override

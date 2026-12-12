@@ -1,5 +1,6 @@
 package dev.babycompanion.companion;
 
+import dev.babycompanion.util.DyeColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
@@ -89,7 +90,7 @@ public final class WorldProps {
 	private static final int UNUSED_TICKS = 600;
 
 	public static Cushion spawnCushion(Level level, Vec3 pos, float yaw, float entityWidth) {
-		float size = Mth.clamp(entityWidth * 1.7F, 0.5F, 1.0F);
+		float size = Math.clamp(entityWidth * 1.7F, 0.5F, 1.0F);
 		cushion = new Cushion(pos, yaw, size, randomColor(), UNUSED_TICKS);
 		poof(level, pos, size);
 		return cushion;
@@ -183,7 +184,7 @@ public final class WorldProps {
 
 	private static int randomColor() {
 		DyeColor[] colors = DyeColor.values();
-		return 0xFF000000 | colors[RANDOM.nextInt(colors.length)].getTextureDiffuseColor();
+		return 0xFF000000 | DyeColors.diffuse(colors[RANDOM.nextInt(colors.length)]);
 	}
 
 	// ------------------------------------------------------------------------------------------------------------
@@ -220,7 +221,7 @@ public final class WorldProps {
 				poof(level, c.pos, c.size);
 			}
 			// pops up with a bounce, disappears quickly
-			c.grow = Mth.clamp(c.grow + (c.removing ? -0.1F : 0.1F), 0.0F, 1.0F); // fades out in half a second
+			c.grow = Math.clamp(c.grow + (c.removing ? -0.1F : 0.1F), 0.0F, 1.0F); // fades out in half a second
 			if (c.removing && c.grow <= 0.0F) {
 				cushion = null;
 			}
@@ -235,7 +236,7 @@ public final class WorldProps {
 				b.removing = true;
 				poof(level, b.pos, 0.4F);
 			}
-			b.grow = Mth.clamp(b.grow + (b.removing ? -0.1F : 0.15F), 0.0F, 1.0F);
+			b.grow = Math.clamp(b.grow + (b.removing ? -0.1F : 0.15F), 0.0F, 1.0F);
 			if (b.removing && b.grow <= 0.0F) {
 				ball = null;
 				return;

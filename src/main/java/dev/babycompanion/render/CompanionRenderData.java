@@ -1,5 +1,6 @@
 package dev.babycompanion.render;
 
+import dev.babycompanion.util.DyeColors;
 import dev.babycompanion.companion.CompanionBrain;
 import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.CompanionType;
@@ -66,8 +67,8 @@ public record CompanionRenderData(
 		}
 		CompanionType type = config.type();
 		DyeColor dye = CompanionManager.collarColor(config);
-		int bandana = dye != null && type.hasScarf() ? 0xFF000000 | dye.getTextureDiffuseColor() : 0;
-		int cushionColor = dye != null ? 0xFF000000 | dye.getTextureDiffuseColor() : DEFAULT_CUSHION;
+		int bandana = dye != null && type.hasScarf() ? 0xFF000000 | DyeColors.diffuse(dye) : 0;
+		int cushionColor = dye != null ? 0xFF000000 | DyeColors.diffuse(dye) : DEFAULT_CUSHION;
 
 		ItemStackRenderState hat = null;
 		if (!Hats.NONE.equals(config.hat) && type.allowsHat()) {

@@ -852,9 +852,9 @@ public final class CompanionBrain {
 				mob.setYRot(bodyYaw);
 				diff = Mth.wrapDegrees(toPlayer - bodyYaw);
 			}
-			headYaw = bodyYaw + Mth.clamp(diff, -70.0F, 70.0F);
+			headYaw = bodyYaw + Math.clamp(diff, -70.0F, 70.0F);
 			headPitch = (float) -(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
-			headPitch = Mth.clamp(headPitch, -40.0F, 40.0F);
+			headPitch = Math.clamp(headPitch, -40.0F, 40.0F);
 		}
 		mob.setYHeadRot(Mth.approachDegrees(mob.getYHeadRot(), headYaw, 12.0F));
 		mob.setXRot(Mth.approach(mob.getXRot(), headPitch, 6.0F));
@@ -918,7 +918,7 @@ public final class CompanionBrain {
 		earFlopO = earFlop;
 		earVelocity += (float) (-change * 4.0) - earFlop * 0.3F;
 		earVelocity *= 0.72F;
-		earFlop = Mth.clamp(earFlop + earVelocity, -1.2F, 1.2F);
+		earFlop = Math.clamp(earFlop + earVelocity, -1.2F, 1.2F);
 		airborneO = airborne;
 		airborne += ((mob.onGround() && !debugInAir ? 0.0F : 1.0F) - airborne) * 0.5F;
 		if (mob.onGround() && !wasOnGround && mode == Mode.HOP) {
@@ -982,7 +982,7 @@ public final class CompanionBrain {
 	}
 
 	public float gestureProgress(float partialTick) {
-		return Mth.clamp((gestureTicks + partialTick) / gestureLength, 0.0F, 1.0F);
+		return Math.clamp((gestureTicks + partialTick) / gestureLength, 0.0F, 1.0F);
 	}
 
 	public float gestureSide() {
@@ -1035,7 +1035,7 @@ public final class CompanionBrain {
 		if (!type.isReindeer() || joyTicks <= 0 || joyTicks > JOY_DURATION) {
 			return -1.0F;
 		}
-		return Mth.clamp(1.0F - (joyTicks - partialTick) / JOY_DURATION, 0.0F, 1.0F);
+		return Math.clamp(1.0F - (joyTicks - partialTick) / JOY_DURATION, 0.0F, 1.0F);
 	}
 
 	public void onPetted(Player player) {
@@ -1073,7 +1073,7 @@ public final class CompanionBrain {
 			return 0.0F;
 		}
 		float t = 1.0F - (petTicks - partialTick) / PET_DURATION;
-		return Mth.sin(Mth.clamp(t, 0.0F, 1.0F) * Mth.PI);
+		return Mth.sin(Math.clamp(t, 0.0F, 1.0F) * Mth.PI);
 	}
 
 	private void ambientSounds(Player player, CompanionConfig config) {
@@ -1102,7 +1102,7 @@ public final class CompanionBrain {
 		}
 		poseAmountO = poseAmount;
 		boolean customPose = pose != CompanionPoses.Kind.STAND && CompanionPoses.style(type, pose) != CompanionType.Pose.REAL;
-		poseAmount = Mth.clamp(poseAmount + (customPose ? 0.125F : -0.125F), 0.0F, 1.0F);
+		poseAmount = Math.clamp(poseAmount + (customPose ? 0.125F : -0.125F), 0.0F, 1.0F);
 	}
 
 	private void poof() {

@@ -1,5 +1,6 @@
 package dev.babycompanion.screen;
 
+import dev.babycompanion.util.DyeColors;
 import dev.babycompanion.companion.CompanionManager;
 import dev.babycompanion.companion.CompanionPoses;
 import dev.babycompanion.companion.CompanionType;
@@ -14,7 +15,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
@@ -247,7 +248,7 @@ public final class CompanionConfigScreen extends Screen {
 			return Component.translatable("baby-companion.config.collar.none");
 		}
 		DyeColor dye = DyeColor.byName(color, DyeColor.RED);
-		return Component.literal("■ ").withColor(dye.getTextColor()).append(Component.translatable("color.minecraft." + dye.getName()));
+		return Component.literal("■ ").withColor(DyeColors.text(dye)).append(Component.translatable("color.minecraft." + dye.getName()));
 	}
 
 	// ------------------------------------------------------------------------------------------------------------
@@ -343,9 +344,15 @@ public final class CompanionConfigScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		// while a wheel or list is open, the buttons underneath show no hover or tooltip
-		super.extractRenderState(graphics, popup != null ? -1000 : mouseX, popup != null ? -1000 : mouseY, partialTick);
+		if (popup != null) {
+			graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
+		} else {
+			super.extractRenderState(graphics);
+		}
 		graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
 
 		int x0 = columnX() - 12 - PREVIEW_SIZE;
@@ -359,9 +366,13 @@ public final class CompanionConfigScreen extends Screen {
 			float extent = Math.max(preview.getBbHeight(), preview.getBbWidth());
 			int size = (int) Math.min(80.0F, 62.0F / Math.max(0.3F, extent));
 			// while a popup is open the preview should not follow the mouse into the list
-			float mx = popup != null ? (x0 + x1) / 2.0F : mouseX;
-			float my = popup != null ? (y0 + y1) / 2.0F : mouseY;
-			InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x0, y0 + 8, x1, y1 - 14, size, 0.0625F, mx, my, preview);
+			Mob shown = preview;
+			Runnable portrait = () -> EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics, x0, y0 + 8, x1, y1 - 14, size, 0.0625F, shown);
+			if (popup != null) {
+				graphics.extractWithoutMouse(portrait);
+			} else {
+				portrait.run();
+			}
 		} else {
 			graphics.centeredText(this.font, Component.translatable("baby-companion.config.preview_unavailable"), (x0 + x1) / 2, (y0 + y1) / 2, 0xFFAAAAAA);
 		}
@@ -383,7 +394,7 @@ public final class CompanionConfigScreen extends Screen {
 		int cx = Math.clamp(b.getX() + b.getWidth() / 2, r, this.width - r);
 		int cy = Math.clamp(b.getY() + b.getHeight() / 2, r, this.height - r - 14);
 		net.minecraft.world.item.DyeColor dye = net.minecraft.world.item.DyeColor.byName(working.collarColor, net.minecraft.world.item.DyeColor.RED);
-		popup = new GearWheelPopup(cx, cy, working.reindeerGear, dye.getTextureDiffuseColor(), gear -> {
+		popup = new GearWheelPopup(cx, cy, working.reindeerGear, DyeColors.diffuse(dye), gear -> {
 			working.reindeerGear = gear;
 			previewDirty = true;
 			Button gearButton = this.gearButton;
