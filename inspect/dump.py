@@ -6,7 +6,7 @@ jars = []
 for r in roots:
     for dp, dn, fn in os.walk(r):
         for f in fn:
-            if f.endswith('.jar') and 'minecraft' in f:
+            if f.endswith('.jar') and ('minecraft' in f or 'fabric-rendering' in f or 'fabric-api' in f or 'fabric-screen' in f):
                 jars.append(os.path.join(dp, f))
 src_jars = [j for j in jars if 'sources' in os.path.basename(j)]
 bin_jars = [j for j in jars if 'sources' not in os.path.basename(j)]
@@ -29,6 +29,24 @@ for line in open('inspect/classes.txt'):
         for n in sorted(index):
             if re.search(name, n, re.I):
                 out.write(n + '\n')
+        continue
+    if mode == 'jarfind':
+        # jarfind <regex> : class files in the binary jars (e.g. Fabric API)
+        out.write(f'=================== jarfind {name}\n')
+        for j in bin_jars:
+            try:
+                with zipfile.ZipFile(j) as z:
+                    for n in z.namelist():
+                        if n.endswith('.class') and re.search(name, n):
+                            out.write(n + '  [' + os.path.basename(j) + ']\n')
+            except Exception:
+                pass
+        continue
+    if mode == 'jpf':
+        # javap on a fully qualified class name (also for Fabric API classes)
+        out.write(f'=================== jpf {name}\n')
+        r = subprocess.run(['javap', '-p', '-cp', cp, name], capture_output=True, text=True)
+        out.write(r.stdout + r.stderr)
         continue
     if mode == 'grep':
         # grep <regex> : search all sources
