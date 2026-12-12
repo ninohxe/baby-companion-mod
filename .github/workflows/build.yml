@@ -1,37 +1,68 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, mc-26.3]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# Builds the mod for every supported Minecraft version (main = newest, mc-26.3 = older) and puts all jars
+# into the "latest" release.
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+        with:
+          path: current
+      - uses: actions/checkout@v6
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/mc-26.3'
+        with:
+          ref: main
+          path: mc-main
+      - uses: actions/checkout@v6
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/mc-26.3'
+        with:
+          ref: mc-26.3
+          path: mc-26.3
       - uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
       - uses: gradle/actions/setup-gradle@v6
-      - run: chmod +x ./gradlew
-      - name: build
-        run: ./gradlew build --stacktrace
-      - name: upload jar
+      - name: build (this branch)
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/mc-26.3'
+        working-directory: current
+        run: chmod +x ./gradlew && ./gradlew build --stacktrace
+      - name: build newest Minecraft version
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/mc-26.3'
+        working-directory: mc-main
+        run: chmod +x ./gradlew && ./gradlew build --stacktrace
+      - name: build Minecraft 26.3
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/mc-26.3'
+        working-directory: mc-26.3
+        run: chmod +x ./gradlew && ./gradlew build --stacktrace
+      - name: collect jars
+        run: |
+          mkdir -p out
+          for d in current mc-main mc-26.3; do
+            [ -d "$d/build/libs" ] && cp $(ls $d/build/libs/baby-companion-*.jar | grep -v sources) out/ || true
+          done
+          ls -l out
+      - name: upload jars
         uses: actions/upload-artifact@v7
         with:
           name: baby-companion
-          path: build/libs/*.jar
+          path: out/*.jar
       - name: publish "latest" release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/mc-26.3'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          JAR=$(ls build/libs/baby-companion-*.jar | grep -v sources | head -1)
+          MAIN_SHA=$(git -C mc-main rev-parse HEAD)
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest "$JAR" --target "${{ github.sha }}" \
+          gh release create latest out/*.jar --target "$MAIN_SHA" \
             --title "Baby Companion (neuester Build)" \
-            --notes "Automatisch gebaut aus ${{ github.sha }}. Die .jar in den mods-Ordner legen (Minecraft 26.3, Fabric Loader + Fabric API, optional ModMenu)."
+            --notes "Automatisch gebaut. Das passende Jar für deine Minecraft-Version (Dateiname endet auf +26.4 bzw. +26.3) in den mods-Ordner legen. Benötigt Fabric Loader + Fabric API, optional ModMenu."
