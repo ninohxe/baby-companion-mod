@@ -18,7 +18,7 @@ Client-side Fabric mod for **Minecraft 26.4** (and 26.3, branch `mc-26.3`): a li
 Download `baby-companion-*.jar` from the **Releases** page and put it into your `mods` folder together with Fabric API. ModMenu is optional (needed to open the settings screen).
 
 ## Credits
-- Hat models and textures: from the "Custom Hats" resource pack by ninohxe (used with permission of the author). The large crown, the permits and the scarves of that pack are not included.
+- Hat models and textures: from the "Custom Hats" resource pack by ninohxe (used with permission of the author).
 - All animations and the scarf/cushion models are made for this mod. No assets from other mods or resource packs are used.
 
 ## Building
